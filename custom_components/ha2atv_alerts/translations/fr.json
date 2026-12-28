@@ -54,7 +54,7 @@
       "fields": {
         "message": {
           "name": "Message",
-          "description": "Environ quatre lignes tiennent à l’écran."
+          "description": "Environ cinq lignes tiennent à l’écran."
         },
         "title": {
           "name": "Titre",

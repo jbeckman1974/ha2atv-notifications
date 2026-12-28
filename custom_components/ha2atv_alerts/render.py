@@ -33,6 +33,7 @@ class Look:
     message: Color = (229, 229, 234)
     line: Color = (92, 92, 98)
     time: Color = (174, 174, 178)
+    pill: Color = (86, 86, 92)
     plain_size: int = 100
     title_size: int = 84
     message_size: int = 84
@@ -40,8 +41,6 @@ class Look:
     icon_size: int = 168
     icon_color: str = "blue"
     fallback: str = "New alert"
-    heading: str = "Notification"
-    heading_many: str = "Notifications"
 
 
 TEXT_SIZES: dict[str, dict[str, int]] = {
@@ -61,7 +60,7 @@ ICON_SIZES: dict[str, dict[str, int]] = {
 }
 BACKGROUNDS: dict[str, dict[str, Color]] = {
     "dark": {},
-    "black": {"top": (0, 0, 0), "bottom": (0, 0, 0), "line": (72, 72, 74)},
+    "black": {"top": (0, 0, 0), "bottom": (0, 0, 0), "line": (72, 72, 74), "pill": (58, 58, 60)},
     "light": {
         "top": (250, 250, 252),
         "bottom": (229, 229, 234),
@@ -69,6 +68,7 @@ BACKGROUNDS: dict[str, dict[str, Color]] = {
         "message": (44, 44, 46),
         "line": (190, 190, 196),
         "time": (99, 99, 102),
+        "pill": (209, 209, 214),
     },
 }
 
@@ -79,8 +79,6 @@ def make_look(
     icon_color: str = "blue",
     background: str = "dark",
     fallback: str = "New alert",
-    heading: str = "Notification",
-    heading_many: str = "Notifications",
 ) -> Look:
     """Return the look for the chosen options."""
     return Look(
@@ -89,8 +87,6 @@ def make_look(
         **BACKGROUNDS[background],
         icon_color=icon_color,
         fallback=fallback,
-        heading=heading,
-        heading_many=heading_many,
     )
 
 
@@ -107,9 +103,7 @@ TILE_COLORS: dict[str, Color] = {
 }
 _MARGIN = 64
 _LINE = 1.16
-_TOP = 80  # The alerts start here, below the heading.
-_HEADING_SIZE = 44
-_HEADING_LOGO = 48
+_PILL = (WIDTH - 64 - 104, 14, WIDTH - 64, 80)
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT, _BADGE_TOP = 1072, 590
@@ -247,6 +241,12 @@ def _logo_mask(size: int) -> Image.Image:
         return logo.convert("L").resize((size, size), Image.Resampling.LANCZOS)
 
 
+@lru_cache(maxsize=1)
+def _outline_mask() -> Image.Image:
+    with Image.open(_HERE / "logo_outline.png") as logo:
+        return logo.convert("L").resize((53, 48), Image.Resampling.LANCZOS)
+
+
 def _background(look: Look) -> Image.Image:
     column = Image.new("RGB", (1, HEIGHT))
     for y in range(HEIGHT):
@@ -275,21 +275,20 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
-def _draw_heading(image: Image.Image, look: Look, count: int) -> None:
-    """Draw the plain HA2ATV logo and "Notification", or "Notifications"."""
-    top = 50 - _HEADING_LOGO // 2
-    box = (_MARGIN, top, _MARGIN + _HEADING_LOGO, top + _HEADING_LOGO)
-    image.paste(look.title, box, _logo_mask(_HEADING_LOGO))
-    text = look.heading if count == 1 else look.heading_many
-    font = _font(_MEDIUM, _HEADING_SIZE)
-    left = _MARGIN + _HEADING_LOGO + 16
-    _draw_lines(ImageDraw.Draw(image), [text], font, left, 50, look.time)
+def _draw_badge(image: Image.Image, look: Look) -> None:
+    """Draw the outline HA2ATV logo in a pill at the top right."""
+    left, top, right, bottom = _PILL
+    size = (right - left, bottom - top)
+    image.paste(look.pill, (left, top), _rounded(size, size[1] // 2))
+    logo = _outline_mask()
+    spot = (left + (size[0] - logo.width) // 2, top + (size[1] - logo.height) // 2 - 1)
+    image.paste(look.title, spot, logo)
 
 
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_heading(image, look, 1)
+    _draw_badge(image, look)
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
@@ -300,22 +299,24 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    start, bottom = _TOP + 24, HEIGHT - 40
-    tall = bottom - start - head - gap
+    # Start low enough for the time, or the first line, to clear the pill.
+    start = max(40, _PILL[3] + 42 - head // 2) if head else _PILL[3] + 14
+    tall = HEIGHT - 40 - start - head - gap
     lines, font = _fit(message, path, wide, tall, largest)
     block = len(lines) * font.size * _LINE
-    if (start + bottom + head + gap + block) / 2 > _BADGE_TOP:
+    if max(start + head + gap + block, (HEIGHT + head + gap + block) / 2) > _BADGE_TOP:
         lines, font = _fit(message, path, _BADGE_LEFT - _MARGIN, tall, largest)
         block = len(lines) * font.size * _LINE
     # Keep the top row and the words together, in the middle of the picture.
-    top = round((start + bottom - head - gap - block) / 2)
+    top = max(start, round((HEIGHT - head - gap - block) / 2))
     left = _MARGIN
     if icon:
         _paste_icon(image, alert, _MARGIN, top, icon, look)
         left += icon + 36
     beside = MIN_SIZE
     if title:
-        room = WIDTH - _MARGIN - left - _time_width([alert])
+        beyond = max(_time_width([alert]), _PILL[2] - _PILL[0] + 24)
+        room = WIDTH - _MARGIN - left - beyond
         heading, bold = _fit(title, _SEMIBOLD, room, head, look.title_size)
         _draw_lines(draw, heading, bold, left, top + head / 2, look.title)
         if len(heading) == 1:
@@ -331,7 +332,9 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     edge = 24
     count = len(alerts)
-    row = (HEIGHT - _TOP - edge) / count
+    # The first row starts low enough for its time to clear the pill.
+    first = 40 if count == 2 else _PILL[3]
+    row = (HEIGHT - first - edge) / count
     if count == 3:
         # Slightly lower rows keep the last time above Apple's badge.
         row = 192
@@ -362,9 +365,9 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
         return None
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_heading(image, look, count)
+    _draw_badge(image, look)
     for index, lines in enumerate(blocks):
-        top = _TOP + index * row
+        top = first + index * row
         if index:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)

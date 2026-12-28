@@ -54,7 +54,7 @@
       "fields": {
         "message": {
           "name": "Message",
-          "description": "Up to about four lines fit on screen."
+          "description": "Up to about five lines fit on screen."
         },
         "title": {
           "name": "Title",

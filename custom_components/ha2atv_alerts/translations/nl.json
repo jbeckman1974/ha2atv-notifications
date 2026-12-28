@@ -54,7 +54,7 @@
       "fields": {
         "message": {
           "name": "Bericht",
-          "description": "Er passen ongeveer vier regels op het scherm."
+          "description": "Er passen ongeveer vijf regels op het scherm."
         },
         "title": {
           "name": "Titel",
