@@ -11,8 +11,10 @@ HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doo
 ## What you need
 
 - Home Assistant 2026.12 or later
-- An Apple TV signed in to your Apple Home, set up as a home hub
+- An Apple TV in the same Apple Home, set up as a home hub
 - An iPhone or iPad on the same network as Home Assistant
+
+Home Assistant doesn't need the Apple TV integration.
 
 ## Install
 
@@ -73,7 +75,7 @@ Only alerts you send this way appear on the TV. Other Home Assistant notificatio
 
 ### Send only while the TV is playing
 
-Replace the two entity names with your own.
+This one does need a media player for your TV in Home Assistant, such as the one from the Apple TV integration. Replace the two entity names with your own.
 
 ```yaml
 alias: Washing done on Apple TV
