@@ -53,9 +53,16 @@ class CategoriesTest(unittest.TestCase):
         self.some.switch("Off", False)
         for number in range(categories.MAX_CATEGORIES * 2):
             self.assertTrue(self.some.use(f"At {number}")[0])
-        self.assertEqual(len(self.names()), categories.MAX_CATEGORIES)
+        self.assertEqual(len(self.names()), categories.MAX_CATEGORIES + 1)
         self.assertIn("Off", self.names())
         self.assertIn(f"At {number}", self.names())
+
+    def test_many_that_are_off_leave_room_for_new_ones(self):
+        for number in range(categories.MAX_CATEGORIES + 5):
+            self.some.use(f"Off {number}")
+            self.some.switch(f"Off {number}", False)
+        self.some.use("New")
+        self.assertIn("New", self.names())
 
     def test_long_names_are_cut_the_same_way_each_time(self):
         self.some.use("x" * 500)

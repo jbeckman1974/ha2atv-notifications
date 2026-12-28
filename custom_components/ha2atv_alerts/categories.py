@@ -92,7 +92,7 @@ class Categories:
             (key for key, some in self._known.items() if some["on"]),
             key=lambda key: self._known[key]["used"],
         )
-        too_many = max(0, len(self._known) - MAX_CATEGORIES)
+        too_many = len(on) - MAX_CATEGORIES
         for index, key in enumerate(on):
             if index < too_many or self._known[key]["used"] < oldest:
                 del self._known[key]

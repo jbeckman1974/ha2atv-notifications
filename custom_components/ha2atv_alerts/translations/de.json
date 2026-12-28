@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Meldungen auf dem Apple TV zeigen",
-        "description": "HA2ATV Alerts fügt Apple Home eine Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nApple TV schreibt unter jede Meldung, dass jemand an der Tür ist. Diese Zeile kann ignoriert werden.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Alerts fügt Apple Home eine Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nApple TV schreibt unter jede Meldung, dass jemand an der Tür ist. Diese Zeile kann ignoriert werden.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Türklingel zu Apple Home hinzufügen",
           "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"

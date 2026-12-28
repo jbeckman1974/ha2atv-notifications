@@ -32,15 +32,15 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 
    *Example code. Scan the one in your own Home Assistant.*
 
-4. In the Home app on your iPhone, tap **+ > Add Accessory** and scan the code.
+4. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code.
 5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
 6. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
 
-### Keep alerts off your iPhone
+### Keep alerts off your other devices
 
-Your iPhone also gets a doorbell notification for each alert. To show alerts only on Apple TV:
+Your iPhone, iPad and Mac can also get a doorbell notification for each alert. Each device has its own setting. To show alerts only on Apple TV:
 
-1. In the Home app on your iPhone, tap the More button, then **Home Settings > Cameras & Doorbells**.
+1. In the Home app on your iPhone or iPad, tap the More button, then **Home Settings > Cameras & Doorbells**.
 2. Choose **TV alerts** and turn off its notifications. Leave the camera in Apple Home.
 3. On Apple TV, go to **Settings > AirPlay and Apple Home > Notifications** and check that **TV alerts** is on.
 
