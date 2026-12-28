@@ -13,7 +13,10 @@ from .mdi import icon_mask
 WIDTH, HEIGHT = 1280, 720
 # The smallest size that could be read from the couch in the TV test (line C).
 MIN_SIZE = 72
-MAX_SIZE = 168
+PLAIN_SIZE = 100
+TITLE_SIZE = 84
+MESSAGE_SIZE = 84
+ROW_SIZE = 76
 MAX_ROWS = 4
 
 _HERE = Path(__file__).parent
@@ -27,6 +30,8 @@ _SOFT = (229, 229, 234)
 _BLUE = (27, 185, 243)
 _MARGIN = 64
 _LINE = 1.16
+# Apple TV puts a small time badge over the bottom right corner of the picture.
+_BADGE_LEFT, _BADGE_TOP = 1072, 590
 
 
 @lru_cache(maxsize=256)
@@ -167,27 +172,26 @@ def _paste_icon(
 def _draw_one(alert: Alert) -> Image.Image:
     image = _background()
     draw = ImageDraw.Draw(image)
-    size = 148
+    size, gap = 128, 36
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or "New alert"
-    _paste_icon(image, alert.icon, _MARGIN, _MARGIN - 8, size)
-    top = _MARGIN - 8 + size + 28
     wide = WIDTH - 2 * _MARGIN
+    path, largest = (_MEDIUM, MESSAGE_SIZE) if title else (_SEMIBOLD, PLAIN_SIZE)
+    tall = HEIGHT - 2 * 48 - size - gap
+    lines, font = _fit(message, path, wide, tall, largest)
+    block = len(lines) * font.size * _LINE
+    if (HEIGHT + size + gap + block) / 2 > _BADGE_TOP:
+        lines, font = _fit(message, path, _BADGE_LEFT - _MARGIN, tall, largest)
+        block = len(lines) * font.size * _LINE
+    # Keep the icon and the words together, in the middle of the picture.
+    top = round((HEIGHT - size - gap - block) / 2)
+    _paste_icon(image, alert.icon, _MARGIN, top, size)
     if title:
-        left = _MARGIN + size + 36
-        lines, font = _fit(title, _SEMIBOLD, WIDTH - _MARGIN - left, size + 28, 96)
-        _draw_lines(draw, lines, font, left, _MARGIN - 8 + size / 2, _WHITE)
-        lines, font = _fit(message, _MEDIUM, wide, HEIGHT - 48 - top, 144)
-    else:
-        lines, font = _fit(message, _SEMIBOLD, wide, HEIGHT - 48 - top, MAX_SIZE)
-    _draw_lines(
-        draw,
-        lines,
-        font,
-        _MARGIN,
-        (top + HEIGHT - 48) / 2,
-        _SOFT if title else _WHITE,
-    )
+        left = _MARGIN + size + 32
+        heading, bold = _fit(title, _SEMIBOLD, WIDTH - _MARGIN - left, size, TITLE_SIZE)
+        _draw_lines(draw, heading, bold, left, top + size / 2, _WHITE)
+    middle = top + size + gap + block / 2
+    _draw_lines(draw, lines, font, _MARGIN, middle, _SOFT if title else _WHITE)
     return image
 
 
@@ -196,17 +200,17 @@ def _draw_rows(alerts: list[Alert]) -> Image.Image | None:
     edge, gap, pad = 28, 18, 32
     count = len(alerts)
     row = (HEIGHT - 2 * edge - gap * (count - 1)) // count
-    tile = min(row - 40, 132)
+    tile = min(row - 40, 112)
     left = edge + pad + tile + 32
-    wide = WIDTH - edge - pad - left
+    widths = [WIDTH - edge - pad - left] * (count - 1) + [_BADGE_LEFT - left]
     texts = [
         (clean(a.title or "").replace("\n", " "), clean(a.message) or "New alert")
         for a in alerts
     ]
-    for size in range(104, MIN_SIZE - 1, -4):
+    for size in range(ROW_SIZE, MIN_SIZE - 1, -4):
         bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
         blocks = []
-        for title, message in texts:
+        for (title, message), wide in zip(texts, widths, strict=True):
             lines = [(line, bold, _WHITE) for line in _wrap(title, bold, wide)]
             body = (medium, _SOFT) if title else (bold, _WHITE)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]

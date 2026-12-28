@@ -105,6 +105,13 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(self.draw(*[Alert("Door open")] * 6), render.MAX_ROWS)
         self.assertEqual(self.draw(Alert("word " * 60), Alert("Door open")), 1)
 
+    def test_words_stay_clear_of_the_time_badge(self):
+        long = "word " * 200
+        for alerts in ([Alert(long, "T")], [Alert(long)], [Alert("Back door is wide open now")] * 3):
+            with Image.open(BytesIO(render.draw_alerts(alerts)[0])) as image:
+                corner = image.convert("L").crop((render._BADGE_LEFT + 4, 610, 1250, 690))
+                self.assertLess(corner.getextrema()[1], 110)
+
     def test_emoji_are_left_out_and_accents_kept(self):
         self.assertEqual(render.clean("Wäsche 🧺 fertig"), "Wäsche fertig")
 

@@ -8,8 +8,9 @@ CONF_ADD_TO_HOME: Final = "add_to_home"
 CONF_KEEP_COPY: Final = "keep_copy"
 CONF_HOMEKIT_ENTRY_ID: Final = "homekit_entry_id"
 
-# Apple TV keeps the doorbell pop-up on screen for about this long. Alerts that
-# arrive while one is showing wait, then appear together.
-POPUP_SECONDS: Final = 20
+# Apple TV showed the pop-up for 32 seconds when timed on tvOS 27.3. A second ring
+# in that time does not change what is on screen, so alerts that arrive while one is
+# showing wait a little longer than that, then appear together.
+POPUP_SECONDS: Final = 36
 CLIP_TIMEOUT_SECONDS: Final = 10
 HOMEKIT_FIRST_PORT: Final = 21100
