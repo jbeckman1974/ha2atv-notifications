@@ -52,9 +52,9 @@ You need Home Assistant 2026.12 or later, an Apple TV in the same Apple Home tha
 
 The two buttons use [my.home-assistant.io](https://www.home-assistant.io/integrations/my/), Home Assistant's own link service, to open the right page in your Home Assistant. Nothing is added until you confirm it there.
 
-1. **Install.** HA2ATV Notifications installs from this GitHub page. The button opens the [Marketplace](https://www.home-assistant.io/integrations/marketplace/) screen in your Home Assistant with that link filled in. The first time, Home Assistant asks you to accept a warning. Select **Install**, then restart Home Assistant if it asks.
+1. **Install.** Install from GitHub. Home Assistant opens with the link filled in. Accept the warning if one appears. Select **Install**, then restart Home Assistant if it asks.
 
-   <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-notifications&amp;category=integration"><img src="docs/images/open-marketplace.svg" width="380" alt="Open the Marketplace, my.home-assistant.io/redirect/marketplace_repository"></a>
+   <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-notifications&amp;category=integration"><img src="docs/images/install-from-github.svg" width="380" alt="Install from GitHub, my.home-assistant.io/redirect/marketplace_repository"></a>
 
 2. **Start.** The button opens the setup window. Its three switches are on. To keep Home Assistant's own notifications off the TV, turn off **Show Home Assistant notifications**. Then select **Submit**.
 
