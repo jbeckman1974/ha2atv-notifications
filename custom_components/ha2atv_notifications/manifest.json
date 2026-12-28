@@ -4,10 +4,17 @@
   "after_dependencies": [
     "automation"
   ],
+  "categories": [
+    "messaging_notifications",
+    "media_entertainment.tv_streaming"
+  ],
   "codeowners": [
     "@rkvlau"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "ffmpeg",
     "frontend",
@@ -23,5 +30,5 @@
   "issue_tracker": "https://github.com/nomi-digital/ha2atv-notifications/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "1.0.0"
 }
