@@ -16,6 +16,13 @@ HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doo
 
 ## Install
 
+<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-alerts&amp;category=integration"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/install-dark.svg"><img src="docs/images/install-light.svg" height="40" alt="1. Install: open HA2ATV Alerts in your Home Assistant Marketplace"></picture></a>
+<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha2atv_alerts"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/set-up-dark.svg"><img src="docs/images/set-up-light.svg" height="40" alt="2. Set up: add HA2ATV Alerts to your Home Assistant"></picture></a>
+
+Each button opens the right page in your own Home Assistant. After installing, restart Home Assistant if it asks, then select **Set up**.
+
+To install without the buttons:
+
 1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
 2. Enter `https://github.com/nomi-digital/ha2atv-alerts` and select **Add**. If Home Assistant asks for a type, choose **Integration**.
 3. Select **HA2ATV Alerts** in the list, then **Install**.
