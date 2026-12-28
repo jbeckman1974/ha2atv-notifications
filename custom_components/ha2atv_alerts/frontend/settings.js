@@ -147,7 +147,7 @@ const STYLE = `
     }
     .popup { border-radius: 14px; }
     .door { padding: 5px 12px; font-size: 12px; }
-    .preview .segments, .test { margin-top: 0; }
+    .preview .segments, .preview .note, .test { margin-top: 0; }
     .segments span { padding: 4px; }
   }
 `;
@@ -256,6 +256,7 @@ class AlertsSettings extends HTMLElement {
         { className: "screen" },
         element("div", { className: "popup" }, this.picture, door),
       ),
+      element("p", { className: "note", textContent: this.#text("someone_note") }),
       views,
       element("div", { className: "test" }, test, this.status),
     );

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Afficher des alertes sur l’Apple TV",
-        "description": "HA2ATV Alerts ajoute une sonnette à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV, au-dessus de la ligne d’Apple qui signale une personne à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone.",
+        "description": "HA2ATV Alerts ajoute une sonnette à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nL’Apple TV ajoute à chaque alerte qu’une personne est à la porte. Vous pouvez ignorer cette ligne.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone.",
         "data": {
           "add_to_home": "Ajouter la sonnette à Apple Home",
           "keep_copy": "Garder une copie de chaque alerte dans Home Assistant"
@@ -29,6 +29,7 @@
     "one_alert": "Une alerte",
     "list": "Liste",
     "someone": "Quelqu’un est à la porte",
+    "someone_note": "L’Apple TV ajoute à chaque alerte qu’une personne est à la porte. Vous pouvez ignorer cette ligne.",
     "on": "Oui",
     "off": "Non",
     "send_test": "Envoyer une alerte de test",
