@@ -2,7 +2,11 @@
 
 Home Assistant messages on Apple TV, over whatever is playing.
 
-![Six example alerts, including a laundry alert and a list of three](docs/images/alerts.png)
+![A film playing on Apple TV with a list of three alerts in the top right corner](docs/images/movie.jpg)
+
+![The Apple TV home screen with a laundry alert in the top right corner](docs/images/home-screen.jpg)
+
+*Simulated screens.*
 
 HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When an automation sends a message, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
 
@@ -32,6 +36,8 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 Your iPhone also gets a doorbell notification for each alert. To stop those, open the camera's settings in the Home app and turn off its notifications.
 
 ## Send an alert
+
+![Six example alerts, including a laundry alert and a list of three](docs/images/alerts.png)
 
 Use the action **Show an alert on Apple TV**:
 
