@@ -184,7 +184,7 @@ def _paste_icon(
     image: Image.Image, icon: str | None, left: int, top: int, size: int
 ) -> None:
     """Draw the chosen icon on a blue tile, or the HA2ATV icon if there is none."""
-    glyph = round(size * 0.68)
+    glyph = round(size * 0.76)
     if icon and (mask := icon_mask(icon, glyph)) is not None:
         tile = Image.new("RGB", (size, size), _BLUE)
         inset = (size - glyph) // 2
@@ -197,7 +197,7 @@ def _paste_icon(
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    size, gap = 128, 36
+    size, gap = 168, 36
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or "New alert"
     wide = WIDTH - 2 * _MARGIN
@@ -229,7 +229,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     edge = 24
     count = len(alerts)
     row = (HEIGHT - 2 * edge) / count
-    tile = 112
+    tile = min(168, round(row) - 36)
     left = _MARGIN + tile + 32
     widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
     texts = [
