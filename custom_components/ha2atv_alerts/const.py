@@ -7,6 +7,7 @@ HA2ATV_URL: Final = "https://ha2atv.info"
 
 CONF_ADD_TO_HOME: Final = "add_to_home"
 CONF_KEEP_COPY: Final = "keep_copy"
+CONF_SHOW_NOTIFICATIONS: Final = "show_notifications"
 CONF_TEXT_SIZE: Final = "text_size"
 CONF_ICON_SIZE: Final = "icon_size"
 CONF_ICON_COLOR: Final = "icon_color"
@@ -26,5 +27,7 @@ TWELVE_HOUR_COUNTRIES: Final = frozenset(
 # Alerts still waiting when Home Assistant stops are shown after it starts again,
 # unless they are older than this.
 KEEP_WAITING_SECONDS: Final = 3600
+# A fault that fills Home Assistant's Notifications must not ring for hours.
+MAX_WAITING_NOTIFICATIONS: Final = 20
 CLIP_TIMEOUT_SECONDS: Final = 10
 HOMEKIT_FIRST_PORT: Final = 21100

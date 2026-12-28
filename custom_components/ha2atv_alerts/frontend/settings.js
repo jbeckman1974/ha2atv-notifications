@@ -7,6 +7,7 @@ const ROWS = [
   ["icon_color", "icon_color_note"],
   ["background"],
   ["time", "time_note"],
+  ["show_notifications", "show_notifications_note"],
   ["keep_copy", "keep_copy_note"],
 ];
 

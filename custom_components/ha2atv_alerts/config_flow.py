@@ -7,7 +7,13 @@ import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.selector import BooleanSelector
 
-from .const import CONF_ADD_TO_HOME, CONF_KEEP_COPY, DOMAIN, HA2ATV_URL
+from .const import (
+    CONF_ADD_TO_HOME,
+    CONF_KEEP_COPY,
+    CONF_SHOW_NOTIFICATIONS,
+    DOMAIN,
+    HA2ATV_URL,
+)
 
 
 class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -18,12 +24,15 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask the two setup questions."""
+        """Ask the setup questions."""
         if user_input is not None:
             return self.async_create_entry(
                 title="TV alerts",
                 data={CONF_ADD_TO_HOME: user_input[CONF_ADD_TO_HOME]},
-                options={CONF_KEEP_COPY: user_input[CONF_KEEP_COPY]},
+                options={
+                    key: user_input[key]
+                    for key in (CONF_SHOW_NOTIFICATIONS, CONF_KEEP_COPY)
+                },
             )
         return self.async_show_form(
             step_id="user",
@@ -31,6 +40,9 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=probatio.Schema(
                 {
                     probatio.Required(CONF_ADD_TO_HOME, default=True): BooleanSelector(),
+                    probatio.Required(
+                        CONF_SHOW_NOTIFICATIONS, default=True
+                    ): BooleanSelector(),
                     probatio.Required(CONF_KEEP_COPY, default=True): BooleanSelector(),
                 }
             ),

@@ -3,13 +3,15 @@
     "step": {
       "user": {
         "title": "Meldingen tonen op Apple TV",
-        "description": "HA2ATV Alerts voegt een deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nApple TV zet onder elke melding dat er iemand aan de deur is. Die regel kun je negeren.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.\n\n[Je dashboards op Apple TV, met HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Alerts voegt een deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.\n\n[Je dashboards op Apple TV, met HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Deurbel toevoegen aan Apple Home",
+          "show_notifications": "Meldingen van Home Assistant tonen",
           "keep_copy": "Een kopie van elke melding bewaren in Home Assistant"
         },
         "data_description": {
           "add_to_home": "Alleen uitzetten om HomeKit Bridge zelf in te stellen.",
+          "show_notifications": "Berichten bij de meldingen verschijnen ook op Apple TV.",
           "keep_copy": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV."
         }
       }
@@ -22,6 +24,8 @@
     "icon_color": "Pictogramkleur",
     "background": "Achtergrond",
     "time": "Tijd",
+    "show_notifications": "Meldingen van Home Assistant tonen",
+    "show_notifications_note": "Berichten bij de meldingen verschijnen ook op Apple TV",
     "keep_copy": "Een kopie van elke melding bewaren in Home Assistant",
     "icon_color_note": "Voor meldingen zonder eigen kleur",
     "time_note": "Automatisch volgt het land in Home Assistant",
@@ -34,7 +38,7 @@
     "one_alert": "Eén melding",
     "list": "Lijst",
     "someone": "Er is iemand aan de deur",
-    "someone_note": "Apple TV zet onder elke melding dat er iemand aan de deur is. Die regel kun je negeren.",
+    "someone_note": "Let op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.",
     "on": "Aan",
     "off": "Uit",
     "send_test": "Testmelding sturen",

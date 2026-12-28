@@ -6,7 +6,7 @@ Home Assistant messages as tvOS notifications
 
 ![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 
-HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When an automation sends a message, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
+HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When a message arrives in Home Assistant's Notifications, or an automation sends one, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
 
 The [HA2ATV](https://ha2atv.info) app for Apple TV lets you view and interact with your existing Home Assistant dashboards, and review notifications and updates.
 
@@ -63,7 +63,15 @@ Your iPhone, iPad and Mac can also get a doorbell notification for each alert. E
 2. Choose **TV alerts** and turn off its notifications. Leave the camera in Apple Home.
 3. On Apple TV, go to **Settings > AirPlay and Apple Home > Notifications** and check that **TV alerts** is on.
 
+## Home Assistant notifications
+
+Messages in Home Assistant's **Notifications** appear on Apple TV with nothing more to set up. HomeKit pairing codes do not. Messages sent only to a phone are not in that list, so they stay on the phone.
+
+To turn this off, use **Show Home Assistant notifications** in the settings.
+
 ## Send an alert
+
+Use an automation for an alert with its own icon and color.
 
 ![Six example alerts, including a laundry alert and a list of three](docs/images/alerts.png)
 
@@ -84,7 +92,7 @@ data:
   color: green
 ```
 
-Only alerts you send this way appear on the TV. Other Home Assistant notifications stay in Home Assistant.
+An automation that already adds a message to Notifications does not need this action too, or the alert appears twice.
 
 `title`, `icon`, `color` and `category` are optional. Colors are blue, green, orange, red, purple and gray. The standard `notify.send_message` action also works, with a title and a message.
 
@@ -133,6 +141,7 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **HA2ATV Aler
 - **Icon color**: used for alerts without a color of their own
 - **Background**: Dark, Black or Light
 - **Time**: Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant
+- **Show Home Assistant notifications**: messages in Notifications also appear on Apple TV
 - **Keep a copy in Home Assistant**: copies stay in Notifications until dismissed
 - **Categories**: a switch for each category your alerts use
 
@@ -142,7 +151,8 @@ Do not rely on HA2ATV Alerts for smoke, carbon monoxide, security or medical ala
 
 ## Good to know
 
-- **"Someone is at the door"** appears under every alert. Apple TV writes that line for all doorbells, and it can't be changed.
+- tvOS adds "Someone is at the door" to the lower section of all alerts. It can't be changed.
+- **Notifications that keep updating**, such as a backup that shows its progress, appear up to three times in ten minutes until their words change.
 - **Alerts sent close together** wait until the first has left the screen, then appear as a list of up to four. Alerts still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
 - **Long messages** are cut off after about five lines. The kept copy has the full text.
 - **Emoji** are left out of the picture.
@@ -162,7 +172,7 @@ Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it a
 
 ## Privacy
 
-Anyone in the room can read alerts on the TV. They can also appear on the phones of people who share your home.
+Anyone in the room can read alerts on the TV, including Home Assistant notifications such as failed sign-ins. They can also appear on the phones of people who share your home.
 
 HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture, and any alerts still waiting to be shown, are stored in Home Assistant's private `.storage` folder.
 

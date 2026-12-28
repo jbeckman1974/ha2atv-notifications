@@ -3,13 +3,15 @@
     "step": {
       "user": {
         "title": "Meldungen auf dem Apple TV zeigen",
-        "description": "HA2ATV Alerts fügt Apple Home eine Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nApple TV schreibt unter jede Meldung, dass jemand an der Tür ist. Diese Zeile kann ignoriert werden.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Alerts fügt Apple Home eine Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Meldungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Türklingel zu Apple Home hinzufügen",
+          "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
           "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"
         },
         "data_description": {
           "add_to_home": "Nur ausschalten, um HomeKit Bridge selbst einzurichten.",
+          "show_notifications": "Nachrichten in den Benachrichtigungen erscheinen auch auf Apple TV.",
           "keep_copy": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV."
         }
       }
@@ -22,6 +24,8 @@
     "icon_color": "Symbolfarbe",
     "background": "Hintergrund",
     "time": "Uhrzeit",
+    "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
+    "show_notifications_note": "Nachrichten in den Benachrichtigungen erscheinen auch auf Apple TV",
     "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten",
     "icon_color_note": "Gilt für Meldungen ohne eigene Farbe",
     "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
@@ -34,7 +38,7 @@
     "one_alert": "Eine Meldung",
     "list": "Liste",
     "someone": "Jemand ist an der Tür",
-    "someone_note": "Apple TV schreibt unter jede Meldung, dass jemand an der Tür ist. Diese Zeile kann ignoriert werden.",
+    "someone_note": "Hinweis: tvOS schreibt in den unteren Bereich aller Meldungen, dass jemand an der Tür ist.",
     "on": "Ein",
     "off": "Aus",
     "send_test": "Testmeldung senden",

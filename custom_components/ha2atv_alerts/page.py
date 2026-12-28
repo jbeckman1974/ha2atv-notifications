@@ -17,6 +17,7 @@ from .const import (
     CONF_ICON_COLOR,
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
+    CONF_SHOW_NOTIFICATIONS,
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
@@ -34,6 +35,7 @@ CHOICES: dict[str, list[Any]] = {
     CONF_ICON_COLOR: list(TILE_COLORS),
     CONF_BACKGROUND: list(BACKGROUNDS),
     CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
+    CONF_SHOW_NOTIFICATIONS: [True, False],
     CONF_KEEP_COPY: [True, False],
 }
 

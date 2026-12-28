@@ -9,7 +9,6 @@ import shlex
 import shutil
 from typing import Any
 
-from homeassistant.components import persistent_notification
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
@@ -28,13 +27,16 @@ from .const import (
     CONF_ICON_COLOR,
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
+    CONF_SHOW_NOTIFICATIONS,
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
     KEEP_WAITING_SECONDS,
+    MAX_WAITING_NOTIFICATIONS,
     POPUP_SECONDS,
     TWELVE_HOUR_COUNTRIES,
 )
+from .notifications import async_follow_notifications, async_keep_copy
 from .render import Look, draw_alerts, make_look
 from .words import words
 
@@ -85,10 +87,16 @@ class AlertScreen:
         self._store = waiting_store(hass)
         self._categories_store = categories_store(hass)
         self.categories = Categories(lambda: dt_util.now().toordinal())
+        self._started = False
+        self._early: list[tuple[Alert, Context | None]] = []
         self._queue = AlertQueue(self._async_show, self._call_later, self._run)
 
     async def async_start(self) -> None:
         """Bring back the last picture, or draw a first one."""
+        # First, so that nothing added while the rest loads is missed.
+        self.entry.async_on_unload(
+            async_follow_notifications(self.hass, self._show_notification)
+        )
         self.image = await self.hass.async_add_executor_job(self._read_picture)
         if self.image is None:
             await self._async_draw([Alert(self.words["first"], self.words["first_title"])])
@@ -101,7 +109,11 @@ class AlertScreen:
 
         @callback
         def _resume(_hass: HomeAssistant) -> None:
+            self._started = True
             self._queue.resume()
+            early, self._early = self._early, []
+            for alert, context in early:
+                self._show_notification(alert, context)
 
         # HomeKit only listens for the bell once Home Assistant has started.
         self.entry.async_on_unload(async_at_started(self.hass, _resume))
@@ -120,9 +132,7 @@ class AlertScreen:
         own, an alert has the one its automation has in Home Assistant.
         """
         if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
-            persistent_notification.async_create(
-                self.hass, alert.message, alert.title or self.words["new"]
-            )
+            async_keep_copy(self.hass, alert.message, alert.title or self.words["new"])
         source = None
         if not (category and category.strip()):
             found = automation_category(self.hass, context)
@@ -134,9 +144,29 @@ class AlertScreen:
             if not wanted:
                 return
         sent = dt_util.utcnow().timestamp()
-        alert = replace(alert, time=self._time_now(), sent=sent)
+        alert = replace(alert, time=alert.time or self._time_now(), sent=sent)
         self._save_waiting()
         await self._queue.async_add(alert)
+
+    @callback
+    def _show_notification(self, alert: Alert, context: Context | None) -> None:
+        """Show what Home Assistant added to its own Notifications, if wanted."""
+        if not self.entry.options.get(CONF_SHOW_NOTIFICATIONS, True):
+            return
+        if not self._started:
+            alert = replace(alert, time=self._time_now())
+            self._early.append((alert, context))
+            del self._early[MAX_WAITING_NOTIFICATIONS:]
+        elif len(self._queue.waiting) < MAX_WAITING_NOTIFICATIONS:
+            self._run(self._async_send_notification(alert, context))
+
+    async def _async_send_notification(
+        self, alert: Alert, context: Context | None
+    ) -> None:
+        try:
+            await self.async_send(alert, keep_copy=False, context=context)
+        except Exception:
+            _LOGGER.exception("Could not show a Home Assistant notification")
 
     async def async_switch_category(self, name: str, on: bool) -> bool:
         """Turn a category on or off; return False if there is no such category."""

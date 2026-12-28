@@ -3,13 +3,15 @@
     "step": {
       "user": {
         "title": "Afficher des alertes sur l’Apple TV",
-        "description": "HA2ATV Alerts ajoute une sonnette à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nL’Apple TV ajoute à chaque alerte qu’une personne est à la porte. Vous pouvez ignorer cette ligne.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.\n\n[Vos tableaux de bord sur l’Apple TV, avec HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Alerts ajoute une sonnette à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nRemarque : tvOS ajoute dans la partie inférieure de toutes les alertes qu’une personne est à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.\n\n[Vos tableaux de bord sur l’Apple TV, avec HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Ajouter la sonnette à Apple Home",
+          "show_notifications": "Afficher les notifications de Home Assistant",
           "keep_copy": "Garder une copie de chaque alerte dans Home Assistant"
         },
         "data_description": {
           "add_to_home": "À désactiver uniquement pour configurer HomeKit Bridge vous-même.",
+          "show_notifications": "Les messages des notifications s’affichent aussi sur l’Apple TV.",
           "keep_copy": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV."
         }
       }
@@ -22,6 +24,8 @@
     "icon_color": "Couleur de l’icône",
     "background": "Arrière-plan",
     "time": "Heure",
+    "show_notifications": "Afficher les notifications de Home Assistant",
+    "show_notifications_note": "Les messages des notifications s’affichent aussi sur l’Apple TV",
     "keep_copy": "Garder une copie de chaque alerte dans Home Assistant",
     "icon_color_note": "Pour les alertes sans couleur choisie",
     "time_note": "Automatique suit le pays défini dans Home Assistant",
@@ -34,7 +38,7 @@
     "one_alert": "Une alerte",
     "list": "Liste",
     "someone": "Quelqu’un est à la porte",
-    "someone_note": "L’Apple TV ajoute à chaque alerte qu’une personne est à la porte. Vous pouvez ignorer cette ligne.",
+    "someone_note": "Remarque : tvOS ajoute dans la partie inférieure de toutes les alertes qu’une personne est à la porte.",
     "on": "Oui",
     "off": "Non",
     "send_test": "Envoyer une alerte de test",
