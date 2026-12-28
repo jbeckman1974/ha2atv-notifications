@@ -4,7 +4,7 @@ Home Assistant messages as tvOS notifications
 
 ### [Setup guide: ha2atv.info/alerts](https://ha2atv.info/alerts/)
 
-![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
+![Apple TV 4K and its remote with two TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 
 HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When a message arrives in Home Assistant's Notifications, or an automation sends one, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
 
