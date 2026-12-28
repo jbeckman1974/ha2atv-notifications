@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .alert_queue import Alert
 from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
+from .render import TILE_COLORS
 from .screen import AlertsConfigEntry, AlertScreen, remove_files
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,10 +27,12 @@ PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT, Platform.NOTIFY]
 SERVICE_SEND = "send"
 ATTR_MESSAGE = "message"
 ATTR_TITLE = "title"
+ATTR_COLOR = "color"
 SEND_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_MESSAGE): cv.string,
         probatio.Optional(ATTR_TITLE): cv.string,
+        probatio.Optional(ATTR_COLOR): probatio.In(TILE_COLORS),
         probatio.Optional(CONF_ICON): cv.icon,
     }
 )
@@ -47,6 +50,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                         call.data[ATTR_MESSAGE],
                         call.data.get(ATTR_TITLE),
                         call.data.get(CONF_ICON),
+                        color=call.data.get(ATTR_COLOR),
                     )
                 )
                 return

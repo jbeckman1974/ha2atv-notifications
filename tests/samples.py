@@ -18,6 +18,10 @@ SAMPLES = {
                    "you stop it from the app", "Garage", "mdi:garage-open")],
     "accents": [Alert("Wäsche fertig. Il a gelé cette nuit à −3 °C 🧺", "Énergie")],
 }
+COLORS = {"plain": ["green"], "title": ["purple"], "two": ["green", "red"],
+          "three": ["green", "red", "gray"], "long": ["orange"]}
+for name, colors in COLORS.items():
+    SAMPLES[name] = [replace(a, color=c) for a, c in zip(SAMPLES[name], colors, strict=True)]
 TIMES = {"plain": ["4:20"], "title": ["4:20"], "two": ["4:18", "4:20"],
          "three": ["10:42", "11:05", "11:06"], "long": ["9:05"], "accents": ["16:20"]}
 for name, times in TIMES.items():

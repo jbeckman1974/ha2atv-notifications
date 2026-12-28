@@ -60,6 +60,10 @@
         "icon": {
           "name": "Icon",
           "description": "The HA2ATV icon appears if left empty."
+        },
+        "color": {
+          "name": "Icon color",
+          "description": "Blue if left empty."
         }
       }
     }
@@ -67,6 +71,18 @@
   "exceptions": {
     "not_set_up": {
       "message": "HA2ATV Alerts is not set up. Add it in Settings > Devices & services."
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "blue": "Blue",
+        "green": "Green",
+        "orange": "Orange",
+        "red": "Red",
+        "purple": "Purple",
+        "gray": "Gray"
+      }
     }
   }
 }

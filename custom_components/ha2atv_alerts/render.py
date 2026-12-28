@@ -55,6 +55,15 @@ class Look:
 
 _WHITE = (255, 255, 255)
 _BLUE = (27, 185, 243)
+# Apart from HA2ATV's own blue, these are Apple's system colors.
+TILE_COLORS: dict[str, Color] = {
+    "blue": _BLUE,
+    "green": (52, 199, 89),
+    "orange": (255, 149, 0),
+    "red": (255, 59, 48),
+    "purple": (175, 82, 222),
+    "gray": (142, 142, 147),
+}
 _MARGIN = 64
 _LINE = 1.16
 # Apple TV puts a small time badge over the bottom right corner of the picture.
@@ -199,16 +208,17 @@ def _background(look: Look) -> Image.Image:
 
 
 def _paste_icon(
-    image: Image.Image, icon: str | None, left: int, top: int, size: int
+    image: Image.Image, alert: Alert, left: int, top: int, size: int
 ) -> None:
-    """Draw the chosen icon on a blue tile, or the HA2ATV icon if there is none."""
+    """Draw the chosen icon on a colored tile, or the HA2ATV logo if there is none."""
     glyph = round(size * 0.76)
-    mask = icon_mask(icon, glyph) if icon else None
+    mask = icon_mask(alert.icon, glyph) if alert.icon else None
     if mask is None:
         # The logo has no empty border of its own, unlike the icons.
         glyph = round(size * 0.62)
         mask = _logo_mask(glyph)
-    tile = Image.new("RGB", (size, size), _BLUE)
+    color = TILE_COLORS.get(alert.color or "blue", _BLUE)
+    tile = Image.new("RGB", (size, size), color)
     inset = (size - glyph) // 2
     tile.paste(_WHITE, (inset, inset, inset + glyph, inset + glyph), mask)
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
@@ -232,7 +242,7 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
         block = len(lines) * font.size * _LINE
     # Keep the icon and the words together, in the middle of the picture.
     top = round((HEIGHT - size - gap - block) / 2)
-    _paste_icon(image, alert.icon, _MARGIN, top, size)
+    _paste_icon(image, alert, _MARGIN, top, size)
     _draw_time(draw, alert.time, WIDTH - _MARGIN, top + size / 2, look)
     if title:
         left = _MARGIN + size + 32
@@ -285,7 +295,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
         _paste_icon(
-            image, alerts[index].icon, _MARGIN, round(top + (row - tile) / 2), tile
+            image, alerts[index], _MARGIN, round(top + (row - tile) / 2), tile
         )
         y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
         _draw_time(draw, alerts[index].time, right, y, look)

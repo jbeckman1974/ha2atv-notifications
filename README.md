@@ -42,9 +42,10 @@ data:
   title: Laundry
   message: The washing is done
   icon: mdi:washing-machine
+  color: green
 ```
 
-`title` and `icon` are optional. The standard `notify.send_message` action also works, with a title and a message.
+`title`, `icon` and `color` are optional. Colors are blue, green, orange, red, purple and gray. The standard `notify.send_message` action also works, with a title and a message.
 
 ### Send only while the TV is playing
 

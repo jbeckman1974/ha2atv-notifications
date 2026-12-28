@@ -14,3 +14,15 @@ send:
       example: mdi:washing-machine
       selector:
         icon:
+    color:
+      example: red
+      selector:
+        select:
+          translation_key: color
+          options:
+            - blue
+            - green
+            - orange
+            - red
+            - purple
+            - gray

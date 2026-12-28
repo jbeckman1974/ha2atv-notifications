@@ -15,6 +15,7 @@ class Alert:
     title: str | None = None
     icon: str | None = None
     time: str | None = None
+    color: str | None = None
 
 
 class AlertQueue:

@@ -129,6 +129,15 @@ class RenderTest(unittest.TestCase):
                     self.assertEqual(image.convert("L").getpixel((5, 5)) > 128, light)
                 self.assertGreaterEqual(count, 1)
 
+    def test_the_tile_takes_the_chosen_color(self):
+        for name, color in render.TILE_COLORS.items():
+            alert = Alert("Water leak", "Kitchen", color=name)
+            with Image.open(BytesIO(render.draw_alerts([alert])[0])) as image:
+                left = render._MARGIN + 12
+                column = [image.convert("RGB").getpixel((left, y)) for y in range(720)]
+            close = [p for p in column if all(abs(a - b) < 6 for a, b in zip(p, color))]
+            self.assertGreater(len(close), 80, name)
+
     def test_emoji_are_left_out_and_accents_kept(self):
         self.assertEqual(render.clean("Wäsche 🧺 fertig"), "Wäsche fertig")
 
