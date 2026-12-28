@@ -119,7 +119,7 @@ An alert leaves the screen after about 30 seconds. The [HA2ATV](https://ha2atv.i
 
 ![HA2ATV on Apple TV: a dashboard with three notifications waiting, and the notification list with a Dismiss button](docs/images/ha2atv.webp)
 
-*To show the notification count on your dashboards, turn on **Status bar** in the HA2ATV settings.*
+*Touch the remote to show the bell. Turn on **Status bar** in the HA2ATV settings to keep it on screen.*
 
 [Get HA2ATV on the App Store](https://apps.apple.com/app/apple-store/id6826436667?pt=129100560&ct=ha2atv-alerts&mt=8). One-time purchase, every feature included.
 
