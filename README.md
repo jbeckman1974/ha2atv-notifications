@@ -38,6 +38,15 @@ You need:
 
 Notifications may also appear on iPhone, iPad and Mac. To keep them on Apple TV only, [mute HA2ATV virtual doorbell](docs/guide.md#mute-ha2atv-virtual-doorbell-on-other-devices).
 
+## Notifications you already have
+
+No new automation needed. Once set up, new messages in Home Assistant's **Notifications** appear on Apple TV:
+
+- **From integrations:** such as Broadlink asking you to press a button while it learns a remote
+- **From your automations:** any that already use the action [Create persistent notification](https://www.home-assistant.io/actions/persistent_notification.create/)
+
+To choose what appears, see [categories](docs/guide.md#categories) and [settings](docs/guide.md#settings).
+
 ## Send a notification from an automation
 
 In the automation editor, add the action **Show a notification on Apple TV**, or use YAML:
