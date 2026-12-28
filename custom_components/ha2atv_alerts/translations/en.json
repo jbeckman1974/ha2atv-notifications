@@ -15,25 +15,30 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "TV alerts",
-        "data": {
-          "text_size": "Text size",
-          "icon_size": "Icon size",
-          "icon_color": "Icon color",
-          "background": "Background",
-          "time": "Time",
-          "keep_copy": "Keep a copy of each alert in Home Assistant"
-        },
-        "data_description": {
-          "icon_color": "For alerts without a color of their own.",
-          "time": "Automatic follows the country set in Home Assistant.",
-          "keep_copy": "Copies stay in Notifications until dismissed, and appear in HA2ATV."
-        }
-      }
-    }
+  "config_panel": {
+    "title": "TV alerts",
+    "text_size": "Text size",
+    "icon_size": "Icon size",
+    "icon_color": "Icon color",
+    "background": "Background",
+    "time": "Time",
+    "keep_copy": "Keep a copy in Home Assistant",
+    "icon_color_note": "For alerts without a color of their own",
+    "time_note": "Automatic follows the country set in Home Assistant",
+    "keep_copy_note": "Copies stay in Notifications until dismissed, and appear in HA2ATV",
+    "one_alert": "One alert",
+    "list": "List",
+    "someone": "Someone is at the door",
+    "on": "On",
+    "off": "Off",
+    "send_test": "Send a test alert",
+    "sent": "Sent to Apple TV",
+    "waiting": "Shows after the alert now on screen",
+    "failed": "Not saved. Check the connection to Home Assistant and try again.",
+    "no_answer": "No answer from Home Assistant. Check the connection and try again.",
+    "load_failed": "Settings could not load. Reload the page.",
+    "back": "Back",
+    "ha2atv": "Your dashboards on Apple TV, with HA2ATV"
   },
   "entity": {
     "event": {

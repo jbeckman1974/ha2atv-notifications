@@ -5,12 +5,13 @@ from pathlib import Path
 import sys
 import types
 
-_PACKAGE = Path(__file__).parents[1] / "custom_components" / "ha2atv_alerts"
+PACKAGE = Path(__file__).parents[1] / "custom_components" / "ha2atv_alerts"
 _package = types.ModuleType("alerts_under_test")
-_package.__path__ = [str(_PACKAGE)]
+_package.__path__ = [str(PACKAGE)]
 sys.modules["alerts_under_test"] = _package
 
 alert_queue = importlib.import_module("alerts_under_test.alert_queue")
 render = importlib.import_module("alerts_under_test.render")
+words = importlib.import_module("alerts_under_test.words")
 Alert = alert_queue.Alert
 AlertQueue = alert_queue.AlertQueue

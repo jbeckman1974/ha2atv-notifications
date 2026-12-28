@@ -15,25 +15,30 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Alertes TV",
-        "data": {
-          "text_size": "Taille du texte",
-          "icon_size": "Taille de l’icône",
-          "icon_color": "Couleur de l’icône",
-          "background": "Arrière-plan",
-          "time": "Heure",
-          "keep_copy": "Garder une copie de chaque alerte dans Home Assistant"
-        },
-        "data_description": {
-          "icon_color": "Pour les alertes sans couleur choisie.",
-          "time": "Automatique suit le pays défini dans Home Assistant.",
-          "keep_copy": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV."
-        }
-      }
-    }
+  "config_panel": {
+    "title": "Alertes TV",
+    "text_size": "Taille du texte",
+    "icon_size": "Taille de l’icône",
+    "icon_color": "Couleur de l’icône",
+    "background": "Arrière-plan",
+    "time": "Heure",
+    "keep_copy": "Garder une copie de chaque alerte dans Home Assistant",
+    "icon_color_note": "Pour les alertes sans couleur choisie",
+    "time_note": "Automatique suit le pays défini dans Home Assistant",
+    "keep_copy_note": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV",
+    "one_alert": "Une alerte",
+    "list": "Liste",
+    "someone": "Quelqu’un est à la porte",
+    "on": "Oui",
+    "off": "Non",
+    "send_test": "Envoyer une alerte de test",
+    "sent": "Envoyée à l’Apple TV",
+    "waiting": "S’affichera après l’alerte en cours",
+    "failed": "Non enregistré. Vérifiez la connexion à Home Assistant, puis réessayez.",
+    "no_answer": "Home Assistant ne répond pas. Vérifiez la connexion, puis réessayez.",
+    "load_failed": "Impossible de charger les paramètres. Rechargez la page.",
+    "back": "Retour",
+    "ha2atv": "Vos tableaux de bord sur l’Apple TV, avec HA2ATV"
   },
   "entity": {
     "event": {

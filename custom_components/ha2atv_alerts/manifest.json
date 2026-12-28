@@ -3,7 +3,7 @@
   "name": "HA2ATV Alerts",
   "codeowners": ["@rkvlau"],
   "config_flow": true,
-  "dependencies": ["ffmpeg", "frontend", "homekit", "persistent_notification"],
+  "dependencies": ["ffmpeg", "frontend", "homekit", "http", "panel_custom", "persistent_notification", "websocket_api"],
   "documentation": "https://github.com/rkvlau/ha2atv-alerts",
   "integration_type": "service",
   "iot_class": "calculated",

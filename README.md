@@ -69,16 +69,16 @@ actions:
       icon: mdi:washing-machine
 ```
 
-## Options
+## Settings
 
-Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**.
+Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**. A preview shows each choice as you make it, and the next alert uses it.
 
 - **Text size**: Standard, Large or Extra large. Long messages use smaller text to fit
 - **Icon size**: Standard, Small or No icon
 - **Icon color**: used for alerts without a color of their own
 - **Background**: Dark, Black or Light
 - **Time**: Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant
-- **Keep a copy of each alert in Home Assistant**: copies stay in Notifications until dismissed
+- **Keep a copy in Home Assistant**: copies stay in Notifications until dismissed
 
 ## Good to know
 

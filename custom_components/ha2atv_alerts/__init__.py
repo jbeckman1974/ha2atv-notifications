@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .alert_queue import Alert
 from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
+from .page import async_add_page, async_setup_page, remove_page
 from .render import TILE_COLORS
 from .screen import AlertsConfigEntry, AlertScreen, remove_files
 
@@ -59,6 +60,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         )
 
     hass.services.async_register(DOMAIN, SERVICE_SEND, _async_send, SEND_SCHEMA)
+    await async_setup_page(hass)
     return True
 
 
@@ -69,6 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bo
     entry.runtime_data = screen
     entry.async_on_unload(screen.async_stop)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_add_page(hass)
     if entry.data.get(CONF_ADD_TO_HOME) and CONF_HOMEKIT_ENTRY_ID not in entry.data:
         entry.async_create_task(hass, _async_add_to_home(hass, entry))
     return True
@@ -76,7 +79,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bool:
     """Take the pretend doorbell away."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    remove_page(hass)
+    return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> None:

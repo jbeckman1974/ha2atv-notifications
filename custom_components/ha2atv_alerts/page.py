@@ -1,0 +1,161 @@
+"""The settings page, which shows each choice on a real alert picture."""
+
+from base64 import b64encode
+from hashlib import sha256
+from pathlib import Path
+from typing import Any
+
+import probatio
+
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, callback
+
+from .const import (
+    CONF_BACKGROUND,
+    CONF_ICON_COLOR,
+    CONF_ICON_SIZE,
+    CONF_KEEP_COPY,
+    CONF_TEXT_SIZE,
+    CONF_TIME,
+    DOMAIN,
+)
+from .render import BACKGROUNDS, ICON_SIZES, TEXT_SIZES, TILE_COLORS
+from .screen import AlertScreen
+
+_URL = f"/{DOMAIN}/settings.js"
+_FILE = Path(__file__).parent / "frontend" / "settings.js"
+
+# Every setting and its choices. The first choice is what a new setup uses.
+CHOICES: dict[str, list[Any]] = {
+    CONF_TEXT_SIZE: list(TEXT_SIZES),
+    CONF_ICON_SIZE: list(ICON_SIZES),
+    CONF_ICON_COLOR: list(TILE_COLORS),
+    CONF_BACKGROUND: list(BACKGROUNDS),
+    CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
+    CONF_KEEP_COPY: [True, False],
+}
+
+
+async def async_setup_page(hass: HomeAssistant) -> None:
+    """Serve the page's script and answer its requests."""
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(_URL, str(_FILE), cache_headers=True)]
+    )
+    websocket_api.async_register_command(hass, _ws_settings)
+    websocket_api.async_register_command(hass, _ws_save)
+    websocket_api.async_register_command(hass, _ws_preview)
+    websocket_api.async_register_command(hass, _ws_test)
+
+
+async def async_add_page(hass: HomeAssistant) -> None:
+    """Open the page from the integration's Configure button."""
+    # A new address for each version of the script gets past browser caches.
+    script = await hass.async_add_executor_job(_FILE.read_bytes)
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=DOMAIN,
+        webcomponent_name="ha2atv-alerts-settings",
+        module_url=f"{_URL}?{sha256(script).hexdigest()[:12]}",
+        require_admin=True,
+        config_panel_domain=DOMAIN,
+    )
+
+
+@callback
+def remove_page(hass: HomeAssistant) -> None:
+    """Take the page away."""
+    frontend.async_remove_panel(hass, DOMAIN, warn_if_unknown=False)
+
+
+@callback
+def _screen(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> AlertScreen | None:
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry.runtime_data
+    connection.send_error(
+        msg["id"], websocket_api.ERR_NOT_FOUND, "HA2ATV Alerts is not running"
+    )
+    return None
+
+
+@websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/settings"})
+@websocket_api.require_admin
+@callback
+def _ws_settings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the settings in use and everything there is to choose from."""
+    if (screen := _screen(hass, connection, msg)) is None:
+        return
+    options = screen.entry.options
+    connection.send_result(
+        msg["id"],
+        {
+            "settings": {key: options.get(key, some[0]) for key, some in CHOICES.items()},
+            "choices": CHOICES,
+            "colors": {
+                name: f"#{red:02x}{green:02x}{blue:02x}"
+                for name, (red, green, blue) in TILE_COLORS.items()
+            },
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/save",
+        probatio.Required("settings"): {
+            probatio.Optional(key): probatio.In(some) for key, some in CHOICES.items()
+        },
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_save(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep the changed settings. The next alert uses them."""
+    if (screen := _screen(hass, connection, msg)) is None:
+        return
+    hass.config_entries.async_update_entry(
+        screen.entry, options={**screen.entry.options, **msg["settings"]}
+    )
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/preview",
+        probatio.Required("sample"): probatio.In(["one", "list"]),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_preview(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the picture Apple TV would get for a sample alert."""
+    if (screen := _screen(hass, connection, msg)) is None:
+        return
+    image = await screen.async_preview(msg["sample"])
+    connection.send_result(
+        msg["id"], {"image": f"data:image/jpeg;base64,{b64encode(image).decode()}"}
+    )
+
+
+@websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/test"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_test(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send a test alert, and say whether it has to wait for the one on screen."""
+    if (screen := _screen(hass, connection, msg)) is None:
+        return
+    waiting = screen.busy
+    await screen.async_send_test()
+    connection.send_result(msg["id"], {"waiting": waiting})

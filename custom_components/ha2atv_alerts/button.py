@@ -4,7 +4,6 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .alert_queue import Alert
 from .entity import AlertsEntity
 from .screen import AlertsConfigEntry
 
@@ -28,8 +27,5 @@ class TestAlertButton(AlertsEntity, ButtonEntity):
         super().__init__(entry, "test_alert")
 
     async def async_press(self) -> None:
-        """Send a test alert. No copy is kept, as there is nothing to catch up on."""
-        await self.screen.async_send(
-            Alert(self.screen.words["test"], self.screen.words["test_title"]),
-            keep_copy=False,
-        )
+        """Send a test alert."""
+        await self.screen.async_send_test()

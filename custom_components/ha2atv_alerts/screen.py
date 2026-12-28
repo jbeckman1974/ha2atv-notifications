@@ -29,7 +29,7 @@ from .const import (
     POPUP_SECONDS,
     TWELVE_HOUR_COUNTRIES,
 )
-from .render import draw_alerts, make_look
+from .render import Look, draw_alerts, make_look
 from .words import words
 
 _LOGGER = logging.getLogger(__name__)
@@ -83,6 +83,35 @@ class AlertScreen:
         alert = replace(alert, time=self._time_now())
         await self._queue.async_add(alert)
 
+    async def async_send_test(self) -> None:
+        """Send a test alert. No copy is kept, as there is nothing to catch up on."""
+        await self.async_send(
+            Alert(self.words["test"], self.words["test_title"]), keep_copy=False
+        )
+
+    async def async_preview(self, sample: str) -> bytes:
+        """Draw sample alerts with the settings in use, without showing them."""
+        door = Alert(
+            self.words["door"],
+            self.words["security"] if sample == "one" else None,
+            "mdi:door-open",
+        )
+        alerts = [door]
+        if sample == "list":
+            dryer = Alert(self.words["dryer"], icon="mdi:tumble-dryer")
+            alerts = [dryer, door, Alert(self.words["bins"], icon="mdi:trash-can")]
+        now = self._time_now()
+        alerts = [replace(alert, time=now) for alert in alerts]
+        image, _ = await self.hass.async_add_executor_job(
+            draw_alerts, alerts, self._look()
+        )
+        return image
+
+    @property
+    def busy(self) -> bool:
+        """Return whether a new alert would wait for the one on screen."""
+        return self._queue.busy
+
     @callback
     def async_stop(self) -> None:
         """Stop showing alerts."""
@@ -99,6 +128,16 @@ class AlertScreen:
         if self._has_clip:
             return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
         return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+
+    def _look(self) -> Look:
+        options = self.entry.options
+        return make_look(
+            options.get(CONF_TEXT_SIZE, "standard"),
+            options.get(CONF_ICON_SIZE, "standard"),
+            options.get(CONF_ICON_COLOR, "blue"),
+            options.get(CONF_BACKGROUND, "dark"),
+            self.words["new"],
+        )
 
     def _time_now(self) -> str | None:
         clock = self.entry.options.get(CONF_TIME, "automatic")
@@ -141,15 +180,9 @@ class AlertScreen:
         return shown
 
     async def _async_draw(self, alerts: list[Alert]) -> int:
-        options = self.entry.options
-        look = make_look(
-            options.get(CONF_TEXT_SIZE, "standard"),
-            options.get(CONF_ICON_SIZE, "standard"),
-            options.get(CONF_ICON_COLOR, "blue"),
-            options.get(CONF_BACKGROUND, "dark"),
-            self.words["new"],
+        image, shown = await self.hass.async_add_executor_job(
+            draw_alerts, alerts, self._look()
         )
-        image, shown = await self.hass.async_add_executor_job(draw_alerts, alerts, look)
         await self.hass.async_add_executor_job(_replace, self._picture, image)
         self.image = image
         self._has_clip = await self._async_make_clip()

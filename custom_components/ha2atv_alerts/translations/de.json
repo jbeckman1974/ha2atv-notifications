@@ -15,25 +15,30 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "TV-Meldungen",
-        "data": {
-          "text_size": "Textgröße",
-          "icon_size": "Symbolgröße",
-          "icon_color": "Symbolfarbe",
-          "background": "Hintergrund",
-          "time": "Uhrzeit",
-          "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"
-        },
-        "data_description": {
-          "icon_color": "Gilt für Meldungen ohne eigene Farbe.",
-          "time": "Automatisch richtet sich nach dem Land in Home Assistant.",
-          "keep_copy": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV."
-        }
-      }
-    }
+  "config_panel": {
+    "title": "TV-Meldungen",
+    "text_size": "Textgröße",
+    "icon_size": "Symbolgröße",
+    "icon_color": "Symbolfarbe",
+    "background": "Hintergrund",
+    "time": "Uhrzeit",
+    "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten",
+    "icon_color_note": "Gilt für Meldungen ohne eigene Farbe",
+    "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
+    "keep_copy_note": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV",
+    "one_alert": "Eine Meldung",
+    "list": "Liste",
+    "someone": "Jemand ist an der Tür",
+    "on": "Ein",
+    "off": "Aus",
+    "send_test": "Testmeldung senden",
+    "sent": "An Apple TV gesendet",
+    "waiting": "Erscheint nach der aktuellen Meldung",
+    "failed": "Nicht gespeichert. Die Verbindung zu Home Assistant prüfen und erneut versuchen.",
+    "no_answer": "Keine Antwort von Home Assistant. Die Verbindung prüfen und erneut versuchen.",
+    "load_failed": "Die Einstellungen konnten nicht geladen werden. Die Seite neu laden.",
+    "back": "Zurück",
+    "ha2atv": "Eigene Dashboards auf dem Apple TV, mit HA2ATV"
   },
   "entity": {
     "event": {

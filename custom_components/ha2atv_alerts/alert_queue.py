@@ -41,10 +41,15 @@ class AlertQueue:
         self._cancel_timer: Callable[[], None] | None = None
         self._stopped = False
 
+    @property
+    def busy(self) -> bool:
+        """Return whether a new alert would have to wait."""
+        return self._showing or self._cancel_timer is not None
+
     async def async_add(self, alert: Alert) -> None:
         """Show an alert now if the screen is free, otherwise hold it."""
         self._waiting.append(alert)
-        if not self._showing and self._cancel_timer is None:
+        if not self.busy:
             await self._async_show_waiting()
 
     def stop(self) -> int:
@@ -73,7 +78,7 @@ class AlertQueue:
 
     async def _async_show_in_background(self) -> None:
         # An alert may have taken the screen between the timer and this task.
-        if self._showing or self._cancel_timer is not None or not self._waiting:
+        if self.busy or not self._waiting:
             return
         try:
             await self._async_show_waiting()

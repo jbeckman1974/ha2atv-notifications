@@ -15,25 +15,30 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Avisos en la TV",
-        "data": {
-          "text_size": "Tamaño del texto",
-          "icon_size": "Tamaño del icono",
-          "icon_color": "Color del icono",
-          "background": "Fondo",
-          "time": "Hora",
-          "keep_copy": "Guardar una copia de cada aviso en Home Assistant"
-        },
-        "data_description": {
-          "icon_color": "Para avisos sin color propio.",
-          "time": "Automático sigue el país configurado en Home Assistant.",
-          "keep_copy": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV."
-        }
-      }
-    }
+  "config_panel": {
+    "title": "Avisos en la TV",
+    "text_size": "Tamaño del texto",
+    "icon_size": "Tamaño del icono",
+    "icon_color": "Color del icono",
+    "background": "Fondo",
+    "time": "Hora",
+    "keep_copy": "Guardar una copia de cada aviso en Home Assistant",
+    "icon_color_note": "Para avisos sin color propio",
+    "time_note": "Automático sigue el país configurado en Home Assistant",
+    "keep_copy_note": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV",
+    "one_alert": "Un aviso",
+    "list": "Lista",
+    "someone": "Hay alguien en la puerta",
+    "on": "Sí",
+    "off": "No",
+    "send_test": "Enviar un aviso de prueba",
+    "sent": "Enviado al Apple TV",
+    "waiting": "Aparecerá después del aviso actual",
+    "failed": "No se ha guardado. Comprueba la conexión con Home Assistant e inténtalo de nuevo.",
+    "no_answer": "Home Assistant no responde. Comprueba la conexión e inténtalo de nuevo.",
+    "load_failed": "No se han podido cargar los ajustes. Vuelve a cargar la página.",
+    "back": "Atrás",
+    "ha2atv": "Tus paneles en el Apple TV, con HA2ATV"
   },
   "entity": {
     "event": {
