@@ -16,9 +16,10 @@ HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doo
 
 ## Install
 
-1. In HACS, open the menu and select **Custom repositories**.
-2. Add `https://github.com/nomi-digital/ha2atv-alerts` with the type **Integration**.
-3. Download **HA2ATV Alerts**, then restart Home Assistant.
+1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
+2. Enter `https://github.com/nomi-digital/ha2atv-alerts` and select **Add**. If Home Assistant asks for a type, choose **Integration**.
+3. Select **HA2ATV Alerts** in the list, then **Install**.
+4. Restart Home Assistant if it asks.
 
 To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_components` folder of your Home Assistant configuration, then restart.
 
