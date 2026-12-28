@@ -1,0 +1,28 @@
+"""Draws one of each style so a person can look at them: python tests/samples.py OUT_DIR."""
+
+from io import BytesIO
+from pathlib import Path
+import sys
+
+from support import Alert, render
+from PIL import Image
+
+SAMPLES = {
+    "plain": [Alert("Washing is done", icon="mdi:washing-machine")],
+    "title": [Alert("The washing is done and ready for the dryer", "Laundry", "mdi:tumble-dryer")],
+    "two": [Alert("Dryer finished", icon="mdi:tumble-dryer"), Alert("Back door is open", "Security", "mdi:door-open")],
+    "three": [Alert("Dryer finished", icon="mdi:tumble-dryer"), Alert("Back door is open", icon="mdi:door-open"), Alert("Bins go out tonight", icon="mdi:trash-can")],
+    "long": [Alert("The garage door has been open for more than twenty minutes and nobody "
+                   "appears to be home, so it will close by itself at ten past nine unless "
+                   "you stop it from the app", "Garage", "mdi:garage-open")],
+    "accents": [Alert("Wäsche fertig. Il a gelé cette nuit à −3 °C 🧺", "Énergie")],
+}
+out = Path(sys.argv[1])
+sheet = Image.new("RGB", (3 * 660 + 20, 2 * 380 + 20), "#777")
+for index, (name, alerts) in enumerate(SAMPLES.items()):
+    data, count = render.draw_alerts(alerts)
+    assert count == len(alerts), name
+    (out / f"{name}.jpg").write_bytes(data)
+    small = Image.open(BytesIO(data)).resize((640, 360), Image.Resampling.LANCZOS)
+    sheet.paste(small, (20 + index % 3 * 660, 20 + index // 3 * 380))
+sheet.save(out / "all.png")

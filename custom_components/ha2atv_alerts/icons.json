@@ -1,0 +1,10 @@
+{
+  "entity": {
+    "event": {
+      "doorbell": { "default": "mdi:television-shimmer" }
+    }
+  },
+  "services": {
+    "send": { "service": "mdi:television-shimmer" }
+  }
+}

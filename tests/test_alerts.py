@@ -1,0 +1,120 @@
+"""Run inside the Home Assistant image: python -m unittest discover -s tests."""
+
+from io import BytesIO
+import unittest
+
+from support import Alert, AlertQueue, render
+from PIL import Image
+
+
+class QueueTest(unittest.IsolatedAsyncioTestCase):
+    """The queue must show everything, once, in order."""
+
+    def setUp(self):
+        self.shown, self.timers, self.tasks, self.fits, self.fail = [], [], [], 4, set()
+        self.queue = AlertQueue(self.show, self.call_later, self.tasks.append)
+
+    async def show(self, alerts):
+        if alerts[0].message in self.fail:
+            raise OSError("no")
+        self.shown.append([a.message for a in alerts[: self.fits]])
+        return min(len(alerts), self.fits)
+
+    def call_later(self, over):
+        self.timers.append(over)
+        return lambda: self.timers.remove(over)
+
+    async def popup_over(self):
+        self.timers.pop()()
+        while self.tasks:
+            await self.tasks.pop(0)
+
+    async def test_first_alert_shows_at_once(self):
+        await self.queue.async_add(Alert("a"))
+        self.assertEqual(self.shown, [["a"]])
+
+    async def test_alerts_during_a_popup_are_shown_together_afterwards(self):
+        for name in "abc":
+            await self.queue.async_add(Alert(name))
+        self.assertEqual(self.shown, [["a"]])
+        await self.popup_over()
+        self.assertEqual(self.shown, [["a"], ["b", "c"]])
+
+    async def test_what_does_not_fit_waits_for_the_next_popup(self):
+        self.fits = 2
+        for name in "abcde":
+            await self.queue.async_add(Alert(name))
+        for _ in range(3):
+            await self.popup_over()
+        self.assertEqual(self.shown, [["a"], ["b", "c"], ["d", "e"]])
+
+    async def test_screen_is_free_again_after_a_quiet_popup(self):
+        await self.queue.async_add(Alert("a"))
+        await self.popup_over()
+        await self.queue.async_add(Alert("b"))
+        self.assertEqual(self.shown, [["a"], ["b"]])
+
+    async def test_a_failure_is_reported_and_does_not_block_the_rest(self):
+        self.fail = {"a"}
+        with self.assertRaises(OSError):
+            await self.queue.async_add(Alert("a"))
+        await self.queue.async_add(Alert("b"))
+        await self.popup_over()
+        self.assertEqual(self.shown, [["b"]])
+
+    async def test_an_alert_arriving_while_drawing_waits(self):
+        async def slow(alerts):
+            self.queue._show = self.show
+            await self.queue.async_add(Alert("b"))
+            self.shown.append(["a"])
+            return 1
+
+        self.queue._show = slow
+        await self.queue.async_add(Alert("a"))
+        await self.popup_over()
+        self.assertEqual(self.shown, [["a"], ["b"]])
+
+    async def test_stop_counts_what_was_missed_and_clears_the_timer(self):
+        for name in "abc":
+            await self.queue.async_add(Alert(name))
+        self.assertEqual((self.queue.stop(), self.timers), (2, []))
+
+
+class RenderTest(unittest.TestCase):
+    """The picture must always be the right size and readable."""
+
+    def draw(self, *alerts):
+        data, count = render.draw_alerts(list(alerts))
+        with Image.open(BytesIO(data)) as image:
+            self.assertEqual((image.format, image.size), ("JPEG", (1280, 720)))
+        return count
+
+    def test_odd_messages_still_draw(self):
+        for text in ("x", "", "   ", "🧺", "a" * 400, "word " * 200, "a\n\nb", "日本語", "\x00"):
+            with self.subTest(text[:10]):
+                self.assertEqual(self.draw(Alert(text, text, "mdi:not-an-icon")), 1)
+
+    def test_text_never_goes_below_the_readable_size(self):
+        lines, font = render._fit("word " * 200, render._MEDIUM, 1150, 450, 144)
+        self.assertEqual(font.size, render.MIN_SIZE)
+        self.assertTrue(lines[-1].endswith("…"))
+        self.assertLessEqual(len(lines) * font.size * render._LINE, 450)
+        self.assertTrue(all(font.getlength(line) <= 1150 for line in lines))
+
+    def test_short_alerts_share_a_picture_and_long_ones_do_not(self):
+        self.assertEqual(self.draw(*[Alert("Door open")] * 6), render.MAX_ROWS)
+        self.assertEqual(self.draw(Alert("word " * 60), Alert("Door open")), 1)
+
+    def test_emoji_are_left_out_and_accents_kept(self):
+        self.assertEqual(render.clean("Wäsche 🧺 fertig"), "Wäsche fertig")
+
+    def test_icons(self):
+        mask = render.icon_mask("mdi:solar-power", 96)
+        # The panel's lower half was once lost to the wrong fill rule.
+        self.assertIsNotNone(mask.crop((0, 48, 96, 96)).getbbox())
+        self.assertIsNone(render.icon_mask("mdi:not-an-icon", 96))
+        self.assertIsNone(render.icon_mask("hue:bulb", 96))
+
+
+if __name__ == "__main__":
+    unittest.main()

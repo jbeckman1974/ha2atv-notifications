@@ -1,0 +1,16 @@
+send:
+  fields:
+    message:
+      required: true
+      example: Washing is done
+      selector:
+        text:
+          multiline: true
+    title:
+      example: Laundry
+      selector:
+        text:
+    icon:
+      example: mdi:washing-machine
+      selector:
+        icon:

@@ -1,0 +1,14 @@
+{
+  "domain": "ha2atv_alerts",
+  "name": "HA2ATV Alerts",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["ffmpeg", "frontend", "homekit", "persistent_notification"],
+  "documentation": "https://github.com/rkvlau/ha2atv-alerts",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/rkvlau/ha2atv-alerts/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

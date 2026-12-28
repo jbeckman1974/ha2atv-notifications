@@ -1,0 +1,154 @@
+"""Keeps the current picture and rings the doorbell."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+import logging
+from pathlib import Path
+import shlex
+import shutil
+
+from homeassistant.components import persistent_notification
+from homeassistant.components.ffmpeg import get_ffmpeg_manager
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
+
+from .alert_queue import Alert, AlertQueue
+from .const import CLIP_TIMEOUT_SECONDS, CONF_KEEP_COPY, DOMAIN, POPUP_SECONDS
+from .render import draw_alerts
+
+_LOGGER = logging.getLogger(__name__)
+
+type AlertsConfigEntry = ConfigEntry[AlertScreen]
+
+
+def storage_folder(hass: HomeAssistant) -> Path:
+    """Return where the picture is kept. It is not reachable from a browser."""
+    return Path(hass.config.path(".storage", DOMAIN))
+
+
+def _replace(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_suffix(".new")
+    new.write_bytes(data)
+    new.replace(path)
+
+
+class AlertScreen:
+    """The picture on the pretend doorbell camera, and its bell."""
+
+    def __init__(self, hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
+        """Set up the screen."""
+        self.hass = hass
+        self.entry = entry
+        self.image: bytes | None = None
+        self.on_picture: CALLBACK_TYPE | None = None
+        self.on_ring: CALLBACK_TYPE | None = None
+        folder = storage_folder(hass)
+        self._picture = folder / "alert.jpg"
+        self._clip = folder / "alert.mp4"
+        self._has_clip = False
+        self._queue = AlertQueue(self._async_show, self._call_later, self._run)
+
+    async def async_start(self) -> None:
+        """Bring back the last picture, or draw a first one."""
+        self.image = await self.hass.async_add_executor_job(self._read_picture)
+        if self.image is None:
+            await self._async_draw([Alert("Alerts will show here", "TV alerts")])
+        else:
+            self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
+
+    async def async_send(self, alert: Alert) -> None:
+        """Show an alert on the television, now or once the current one is over."""
+        if self.entry.options.get(CONF_KEEP_COPY, True):
+            persistent_notification.async_create(
+                self.hass, alert.message, alert.title or "TV alert"
+            )
+        await self._queue.async_add(alert)
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop showing alerts."""
+        if missed := self._queue.stop():
+            _LOGGER.warning("Stopped with %d alerts not yet shown", missed)
+
+    @property
+    def stream_source(self) -> str:
+        """Return what HomeKit plays when someone opens the camera.
+
+        Home Assistant sets HomeKit cameras up to pass video through unchanged, so
+        this has to be real H.264 video. The picture alone is only a fallback.
+        """
+        if self._has_clip:
+            return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
+        return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+
+    def _read_picture(self) -> bytes | None:
+        try:
+            return self._picture.read_bytes() or None
+        except FileNotFoundError:
+            return None
+
+    def _call_later(self, over: Callable[[], None]) -> Callable[[], None]:
+        @callback
+        def _over(_now: object) -> None:
+            over()
+
+        return async_call_later(self.hass, POPUP_SECONDS, _over)
+
+    def _run(self, work: Awaitable[None]) -> None:
+        self.entry.async_create_background_task(self.hass, work, f"{DOMAIN} next alert")
+
+    async def _async_show(self, alerts: list[Alert]) -> int:
+        shown = await self._async_draw(alerts)
+        # Apple TV asks for the picture as soon as the bell rings, so it goes first.
+        if self.on_picture:
+            self.on_picture()
+        if self.on_ring:
+            self.on_ring()
+        return shown
+
+    async def _async_draw(self, alerts: list[Alert]) -> int:
+        image, shown = await self.hass.async_add_executor_job(draw_alerts, alerts)
+        await self.hass.async_add_executor_job(_replace, self._picture, image)
+        self.image = image
+        self._has_clip = await self._async_make_clip()
+        return shown
+
+    async def _async_make_clip(self) -> bool:
+        """Turn the picture into a few seconds of video for the live view."""
+        new = self._clip.with_suffix(".new.mp4")
+        command = [
+            get_ffmpeg_manager(self.hass).binary,
+            *("-v", "error", "-y", "-loop", "1", "-framerate", "10"),
+            *("-i", str(self._picture), "-t", "4", "-an"),
+            *("-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage"),
+            *("-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "10", str(new)),
+        ]
+        process = None
+        try:
+            process = await asyncio.create_subprocess_exec(
+                *command,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            async with asyncio.timeout(CLIP_TIMEOUT_SECONDS):
+                _, error = await process.communicate()
+            if process.returncode:
+                raise OSError(error.decode(errors="replace").strip()[-300:])
+            await self.hass.async_add_executor_job(new.replace, self._clip)
+        except (OSError, TimeoutError) as err:
+            # The pop-up only needs the picture, so ring anyway.
+            _LOGGER.warning("The live view may not work for this alert: %r", err)
+            return False
+        finally:
+            if process is not None and process.returncode is None:
+                process.kill()
+                await process.wait()
+        return True
+
+
+def remove_files(hass: HomeAssistant) -> None:
+    """Delete the stored picture and clip."""
+    shutil.rmtree(storage_folder(hass), ignore_errors=True)

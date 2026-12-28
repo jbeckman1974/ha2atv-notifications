@@ -1,0 +1,241 @@
+"""Draws alerts as a picture, in the manner of an Apple notification."""
+
+from functools import lru_cache
+from io import BytesIO
+from pathlib import Path
+import unicodedata
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .alert_queue import Alert
+from .mdi import icon_mask
+
+WIDTH, HEIGHT = 1280, 720
+# The smallest size that could be read from the couch in the TV test (line C).
+MIN_SIZE = 72
+MAX_SIZE = 168
+MAX_ROWS = 4
+
+_HERE = Path(__file__).parent
+_SEMIBOLD = str(_HERE / "fonts" / "InterDisplay-SemiBold.otf")
+_MEDIUM = str(_HERE / "fonts" / "InterDisplay-Medium.otf")
+
+_TOP, _BOTTOM = (58, 58, 62), (30, 30, 33)
+_ROW = (74, 74, 79)
+_WHITE = (255, 255, 255)
+_SOFT = (229, 229, 234)
+_BLUE = (27, 185, 243)
+_MARGIN = 64
+_LINE = 1.16
+
+
+@lru_cache(maxsize=256)
+def _font(path: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(path, size)
+
+
+@lru_cache(maxsize=2048)
+def _can_draw(char: str) -> bool:
+    """Return whether the font has this character, rather than an empty box."""
+    if char in " \n":
+        return True
+    if unicodedata.category(char) in ("Cc", "Cf", "Cs", "Co", "Cn"):
+        return False
+    font = _font(_MEDIUM, 40)
+    missing = font.getmask("\U0010fffd")
+    mask = font.getmask(char)
+    return (mask.size, bytes(mask)) != (missing.size, bytes(missing))
+
+
+def clean(text: str) -> str:
+    """Tidy the spacing and leave out characters the font cannot draw, such as emoji."""
+    text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\t", " ")
+    kept = "".join(char for char in text if _can_draw(char))
+    lines = [" ".join(line.split()) for line in kept.split("\n")]
+    return "\n".join(line for line in lines if line)
+
+
+def _wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
+    lines: list[str] = []
+    for paragraph in text.split("\n"):
+        line = ""
+        for word in paragraph.split():
+            candidate = f"{line} {word}" if line else word
+            if font.getlength(candidate) <= width:
+                line = candidate
+                continue
+            if line:
+                lines.append(line)
+            # A single word wider than the picture is split across lines.
+            while font.getlength(word) > width:
+                cut = len(word) - 1
+                while cut > 1 and font.getlength(word[:cut]) > width:
+                    cut -= 1
+                lines.append(word[:cut])
+                word = word[cut:]
+            line = word
+        if line:
+            lines.append(line)
+    return lines
+
+
+def _splits_a_word(text: str, font: ImageFont.FreeTypeFont, width: int) -> bool:
+    return any(font.getlength(word) > width for word in text.split())
+
+
+def _shorten(line: str, font: ImageFont.FreeTypeFont, width: int) -> str:
+    while line and font.getlength(line + "…") > width:
+        line = line[:-1]
+    return line.rstrip(" .,;:") + "…"
+
+
+def _fit(
+    text: str, path: str, width: int, height: int, largest: int
+) -> tuple[list[str], ImageFont.FreeTypeFont]:
+    """Return the lines at the largest size that fits, shortened if none does."""
+    for size in range(largest, MIN_SIZE - 1, -4):
+        font = _font(path, size)
+        if size > MIN_SIZE and _splits_a_word(text, font, width):
+            continue
+        lines = _wrap(text, font, width)
+        if len(lines) * size * _LINE <= height:
+            return lines, font
+    font = _font(path, MIN_SIZE)
+    lines = _wrap(text, font, width)
+    room = max(1, int(height / (MIN_SIZE * _LINE)))
+    if len(lines) > room:
+        lines = [*lines[: room - 1], _shorten(lines[room - 1], font, width)]
+    return lines, font
+
+
+def _draw_lines(
+    draw: ImageDraw.ImageDraw,
+    lines: list[str],
+    font: ImageFont.FreeTypeFont,
+    left: int,
+    middle: float,
+    fill: tuple[int, int, int],
+) -> None:
+    step = font.size * _LINE
+    y = middle - (len(lines) - 1) * step / 2
+    for line in lines:
+        # Centre on the capital letters, so text looks level beside the icon.
+        draw.text((left, y + font.size * 0.364), line, font=font, fill=fill, anchor="ls")
+        y += step
+
+
+@lru_cache(maxsize=8)
+def _rounded(size: tuple[int, int], radius: int) -> Image.Image:
+    big = Image.new("L", (size[0] * 4, size[1] * 4))
+    ImageDraw.Draw(big).rounded_rectangle(
+        (0, 0, size[0] * 4 - 1, size[1] * 4 - 1), radius * 4, fill=255
+    )
+    return big.resize(size, Image.Resampling.LANCZOS)
+
+
+@lru_cache(maxsize=4)
+def _app_icon(size: int) -> Image.Image:
+    with Image.open(_HERE / "icon_tile.png") as icon:
+        return icon.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+
+
+def _background() -> Image.Image:
+    column = Image.new("RGB", (1, HEIGHT))
+    for y in range(HEIGHT):
+        part = y / (HEIGHT - 1)
+        column.putpixel(
+            (0, y),
+            tuple(round(a + (b - a) * part) for a, b in zip(_TOP, _BOTTOM, strict=True)),
+        )
+    return column.resize((WIDTH, HEIGHT))
+
+
+def _paste_icon(
+    image: Image.Image, icon: str | None, left: int, top: int, size: int
+) -> None:
+    """Draw the chosen icon on a blue tile, or the HA2ATV icon if there is none."""
+    glyph = round(size * 0.68)
+    if icon and (mask := icon_mask(icon, glyph)) is not None:
+        tile = Image.new("RGB", (size, size), _BLUE)
+        inset = (size - glyph) // 2
+        tile.paste(_WHITE, (inset, inset, inset + glyph, inset + glyph), mask)
+    else:
+        tile = _app_icon(size)
+    image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
+
+
+def _draw_one(alert: Alert) -> Image.Image:
+    image = _background()
+    draw = ImageDraw.Draw(image)
+    size = 148
+    title = clean(alert.title or "").replace("\n", " ")
+    message = clean(alert.message) or "New alert"
+    _paste_icon(image, alert.icon, _MARGIN, _MARGIN - 8, size)
+    top = _MARGIN - 8 + size + 28
+    wide = WIDTH - 2 * _MARGIN
+    if title:
+        left = _MARGIN + size + 36
+        lines, font = _fit(title, _SEMIBOLD, WIDTH - _MARGIN - left, size + 28, 96)
+        _draw_lines(draw, lines, font, left, _MARGIN - 8 + size / 2, _WHITE)
+        lines, font = _fit(message, _MEDIUM, wide, HEIGHT - 48 - top, 144)
+    else:
+        lines, font = _fit(message, _SEMIBOLD, wide, HEIGHT - 48 - top, MAX_SIZE)
+    _draw_lines(
+        draw,
+        lines,
+        font,
+        _MARGIN,
+        (top + HEIGHT - 48) / 2,
+        _SOFT if title else _WHITE,
+    )
+    return image
+
+
+def _draw_rows(alerts: list[Alert]) -> Image.Image | None:
+    """Draw several alerts as stacked cards, or return None if they do not fit."""
+    edge, gap, pad = 28, 18, 32
+    count = len(alerts)
+    row = (HEIGHT - 2 * edge - gap * (count - 1)) // count
+    tile = min(row - 40, 132)
+    left = edge + pad + tile + 32
+    wide = WIDTH - edge - pad - left
+    texts = [
+        (clean(a.title or "").replace("\n", " "), clean(a.message) or "New alert")
+        for a in alerts
+    ]
+    for size in range(104, MIN_SIZE - 1, -4):
+        bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
+        blocks = []
+        for title, message in texts:
+            lines = [(line, bold, _WHITE) for line in _wrap(title, bold, wide)]
+            body = (medium, _SOFT) if title else (bold, _WHITE)
+            lines += [(line, *body) for line in _wrap(message, body[0], wide)]
+            blocks.append(lines)
+        if all(len(lines) * size * _LINE <= row - 16 for lines in blocks):
+            break
+    else:
+        return None
+    image = _background()
+    draw = ImageDraw.Draw(image)
+    card = Image.new("RGB", (WIDTH - 2 * edge, row), _ROW)
+    for index, lines in enumerate(blocks):
+        top = edge + index * (row + gap)
+        image.paste(card, (edge, top), _rounded(card.size, 36))
+        _paste_icon(image, alerts[index].icon, edge + pad, top + (row - tile) // 2, tile)
+        y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
+        for line, font, fill in lines:
+            _draw_lines(draw, [line], font, left, y, fill)
+            y += size * _LINE
+    return image
+
+
+def draw_alerts(alerts: list[Alert]) -> tuple[bytes, int]:
+    """Draw as many alerts as fit; return the JPEG and how many are in it."""
+    for count in range(min(len(alerts), MAX_ROWS), 1, -1):
+        if (image := _draw_rows(alerts[:count])) is not None:
+            break
+    else:
+        count, image = 1, _draw_one(alerts[0])
+    out = BytesIO()
+    image.save(out, "JPEG", quality=92, subsampling=0)
+    return out.getvalue(), count

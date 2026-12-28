@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Show alerts on Apple TV",
+        "description": "This adds a doorbell to Apple Home. When an automation sends a message, the doorbell rings and Apple TV shows your message.\n\nAfter you select Submit, open Notifications in Home Assistant and scan the QR code with your iPhone.",
+        "data": {
+          "add_to_home": "Add the doorbell to Apple Home",
+          "keep_copy": "Keep a copy of each alert in Home Assistant"
+        },
+        "data_description": {
+          "add_to_home": "Turn this off only if you want to set up HomeKit Bridge yourself.",
+          "keep_copy": "Copies stay in Notifications until you dismiss them. HA2ATV shows them too, so you can see what you missed."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TV alerts",
+        "data": { "keep_copy": "Keep a copy of each alert in Home Assistant" },
+        "data_description": {
+          "keep_copy": "Copies stay in Notifications until you dismiss them. HA2ATV shows them too, so you can see what you missed."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": { "doorbell": { "name": "Doorbell" } }
+  },
+  "services": {
+    "send": {
+      "name": "Show an alert on Apple TV",
+      "description": "Shows a message on Apple TV, over whatever is playing.",
+      "fields": {
+        "message": { "name": "Message", "description": "The words to show. Short messages are drawn larger." },
+        "title": { "name": "Title", "description": "A short heading, shown beside the icon." },
+        "icon": { "name": "Icon", "description": "The picture beside the title. Leave it empty to use the HA2ATV icon." }
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": { "message": "HA2ATV Alerts is not set up. Add it in Settings, under Devices & services." }
+  }
+}
