@@ -4,8 +4,6 @@ Home Assistant messages as tvOS notifications
 
 ![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 
-*Simulated screens.*
-
 HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When an automation sends a message, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
 
 ## What you need
@@ -18,12 +16,13 @@ Home Assistant doesn't need the Apple TV integration.
 
 ## Install
 
-<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-alerts&amp;category=integration"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/install-dark.svg"><img src="docs/images/install-light.svg" height="40" alt="1. Install: open HA2ATV Alerts in your Home Assistant Marketplace"></picture></a>
-<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha2atv_alerts"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/set-up-dark.svg"><img src="docs/images/set-up-light.svg" height="40" alt="2. Set up: add HA2ATV Alerts to your Home Assistant"></picture></a>
+The buttons in this guide open the right page in your own Home Assistant. They use my.home-assistant.io, Home Assistant's own link service. Nothing is added until you confirm it in Home Assistant.
 
-Each button opens the right page in your own Home Assistant. After installing, restart Home Assistant if it asks, then select **Set up**.
+This button opens the Marketplace in your Home Assistant and offers to add HA2ATV Alerts from this GitHub page. Select **Install** there, and restart Home Assistant if it asks.
 
-To install without the buttons:
+<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-alerts&amp;category=integration"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/open-marketplace-dark.svg"><img src="docs/images/open-marketplace-light.svg" height="58" alt="Open the Marketplace, my.home-assistant.io"></picture></a>
+
+Without the button:
 
 1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
 2. Enter `https://github.com/nomi-digital/ha2atv-alerts` and select **Add**. If Home Assistant asks for a type, choose **Integration**.
@@ -34,17 +33,21 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 
 ## Set up
 
-1. In Home Assistant, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Alerts**.
-2. Select **Submit**.
-3. Open **Notifications** at the bottom of the Home Assistant sidebar. A HomeKit Pairing notification shows a QR code.
+1. This button starts adding HA2ATV Alerts to your Home Assistant. Confirm, then select **Submit**.
+
+   <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha2atv_alerts"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start-setup-dark.svg"><img src="docs/images/start-setup-light.svg" height="58" alt="Start setup, my.home-assistant.io"></picture></a>
+
+   Without the button, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Alerts**.
+
+2. Open **Notifications** at the bottom of the Home Assistant sidebar. A HomeKit Pairing notification shows a QR code.
 
    <img src="docs/images/pairing.jpg" width="380" alt="The Notifications panel in Home Assistant with a HomeKit Pairing message, a setup code and a QR code">
 
    *Example code. Scan the one in your own Home Assistant.*
 
-4. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code.
-5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
-6. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
+3. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code.
+4. Apple Home warns that the accessory is not certified. Choose to add it anyway.
+5. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
 
 ### Keep alerts off your other devices
 
