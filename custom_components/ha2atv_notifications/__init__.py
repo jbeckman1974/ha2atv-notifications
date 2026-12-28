@@ -50,6 +50,9 @@ ATTR_TITLE = "title"
 ATTR_COLOR = "color"
 ATTR_CATEGORY = "category"
 ATTR_APPLE_TV = "apple_tv"
+ATTR_URGENT = "urgent"
+URGENT_ICON = "mdi:alert"
+URGENT_COLOR = "red"
 SEND_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_MESSAGE): cv.string,
@@ -58,6 +61,7 @@ SEND_SCHEMA = probatio.Schema(
         probatio.Optional(CONF_ICON): cv.icon,
         probatio.Optional(ATTR_CATEGORY): cv.string,
         probatio.Optional(ATTR_APPLE_TV): probatio.All(cv.ensure_list, [cv.string]),
+        probatio.Optional(ATTR_URGENT, default=False): cv.boolean,
     }
 )
 
@@ -66,6 +70,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Add the action that sends an alert with an icon."""
 
     async def _async_send(call: ServiceCall) -> None:
+        urgent = call.data[ATTR_URGENT]
         entries: list[AlertsConfigEntry] = hass.config_entries.async_entries(DOMAIN)
         for entry in entries:
             if entry.state is ConfigEntryState.LOADED:
@@ -73,8 +78,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     Alert(
                         call.data[ATTR_MESSAGE],
                         call.data.get(ATTR_TITLE),
-                        call.data.get(CONF_ICON),
-                        color=call.data.get(ATTR_COLOR),
+                        call.data.get(CONF_ICON) or (URGENT_ICON if urgent else None),
+                        color=URGENT_COLOR if urgent else call.data.get(ATTR_COLOR),
+                        urgent=urgent,
                     ),
                     category=call.data.get(ATTR_CATEGORY),
                     context=call.context,

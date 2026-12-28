@@ -47,6 +47,35 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
         self.queue.restore([Alert("old")] * 500)
         self.assertEqual(len(self.queue.waiting), 20)
 
+    async def test_urgent_goes_ahead_of_others_in_the_order_sent(self):
+        self.fits = 1
+        for alert in (Alert("a"), Alert("b"), Alert("c", urgent=True), Alert("d")):
+            await self.queue.async_add(alert)
+        await self.queue.async_add(Alert("e", urgent=True))
+        for _ in range(4):
+            await self.popup_over()
+        self.assertEqual(self.shown, [["a"], ["c"], ["e"], ["b"], ["d"]])
+
+    async def test_urgent_during_drawing_does_not_drop_or_repeat_one(self):
+        real = self.queue._show
+
+        async def show(alerts):
+            self.queue._show = real
+            await self.queue.async_add(Alert("urgent", urgent=True))
+            return await real(alerts)
+
+        self.queue._show = show
+        await self.queue.async_add(Alert("a"))
+        await self.popup_over()
+        self.assertEqual(self.shown, [["a"], ["urgent"]])
+
+    async def test_urgent_has_room_when_the_queue_is_full(self):
+        for number in range(30):
+            await self.queue.async_add(Alert(str(number)))
+        await self.queue.async_add(Alert("urgent", urgent=True))
+        self.assertEqual(len(self.queue.waiting), 20)
+        self.assertEqual(self.queue.waiting[0].message, "urgent")
+
     async def test_the_picture_is_cleared_only_after_the_last_popup(self):
         await self.queue.async_add(Alert("a"))
         await self.queue.async_add(Alert("b"))

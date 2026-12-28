@@ -25,7 +25,7 @@ You need:
 - Apple TV in the same Apple Home, set up as a home hub
 - iPhone or iPad on the same network as Home Assistant
 
-1. **Install from GitHub.** Home Assistant opens with the link filled in. Accept the warning if one appears. Select **Install**, then restart Home Assistant if it asks.
+1. **Install from GitHub.** Home Assistant opens with the link filled in. Accept the warning if one appears. If Home Assistant asks you to connect GitHub, follow the steps on screen, then click the button below again. Select **Install**, then restart Home Assistant if it asks.
 
    <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-notifications&amp;category=integration"><img src="docs/images/install-from-github.svg" width="380" alt="Install from GitHub, my.home-assistant.io/redirect/marketplace_repository"></a>
 

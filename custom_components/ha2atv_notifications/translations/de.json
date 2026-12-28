@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Benachrichtigungen auf dem Apple TV zeigen",
-        "description": "HA2ATV Notifications fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.",
+        "description": "HA2ATV Notifications fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS zeigt unten in jeder Benachrichtigung „Jemand ist an der Tür“ an.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.",
         "data": {
           "add_to_home": "Türklingel zu Apple Home hinzufügen",
           "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
@@ -11,9 +11,33 @@
         },
         "data_description": {
           "add_to_home": "Nur ausschalten, um HomeKit Bridge selbst einzurichten.",
-          "show_notifications": "Nachrichten in den Benachrichtigungen erscheinen auch auf Apple TV.",
+          "show_notifications": "Nachrichten aus dem Bereich Benachrichtigungen erscheinen auch auf dem Apple TV.",
           "keep_copy": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "apple_tv": {
+      "entry_type": "Apple TV",
+      "initiate_flow": {
+        "user": "Apple TV hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Apple TV hinzufügen",
+          "description": "Fügt eine Türklingel für ein einzelnes Apple TV hinzu. So kann eine Automation festlegen, wo ihre Benachrichtigung erscheint.\n\nDanach die Benachrichtigungen in Home Assistant öffnen und den neuen QR-Code mit dem iPhone oder iPad scannen.\n\nAnschließend auf jedem anderen Apple TV Einstellungen > AirPlay und Apple Home > Kameras & Türklingeln öffnen und die Mitteilungen bei Türklingeln für dieses Gerät deaktivieren.",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "Zum Beispiel Schlafzimmer."
+          }
+        }
+      },
+      "error": {
+        "no_name": "Gib einen Namen ein.",
+        "name_taken": "Ein anderes Apple TV hat bereits diesen Namen."
       }
     }
   },
@@ -25,10 +49,15 @@
     "background": "Hintergrund",
     "time": "Uhrzeit",
     "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
-    "show_notifications_note": "Nachrichten in den Benachrichtigungen erscheinen auch auf Apple TV",
+    "show_notifications_note": "Nachrichten aus dem Bereich Benachrichtigungen erscheinen auch auf dem Apple TV",
+    "show_sign_ins": "Fehlgeschlagene Anmeldungen anzeigen",
+    "show_sign_ins_note": "Warnungen von Home Assistant zu falschen Anmeldungen und gesperrten Adressen",
     "keep_copy": "Eine Kopie jeder Benachrichtigung in Home Assistant behalten",
     "icon_color_note": "Gilt für Benachrichtigungen ohne eigene Farbe",
     "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
+    "door_note": "Türmeldung erklären",
+    "door_note_note": "Ergänzt eine Notiz über der Zeile „Jemand ist an der Tür“",
+    "door_note_text": "Notiz",
     "keep_copy_note": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV",
     "categories": "Kategorien",
     "categories_note": "Benachrichtigungen ohne Kategorie erscheinen immer",
@@ -38,15 +67,22 @@
     "one_notification": "Eine Benachrichtigung",
     "list": "Liste",
     "someone": "Jemand ist an der Tür",
-    "someone_note": "Hinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.",
+    "someone_note": "Hinweis: tvOS zeigt unten in jeder Benachrichtigung „Jemand ist an der Tür“ an.",
     "send_test": "Testbenachrichtigung senden",
-    "sent": "An Apple TV gesendet",
+    "sent": "An das Apple TV gesendet",
     "waiting": "Erscheint nach der aktuellen Benachrichtigung",
     "failed": "Nicht gespeichert. Die Verbindung zu Home Assistant prüfen und erneut versuchen.",
     "no_answer": "Keine Antwort von Home Assistant. Die Verbindung prüfen und erneut versuchen.",
     "load_failed": "Die Einstellungen konnten nicht geladen werden. Die Seite neu laden.",
     "back": "Zurück",
-    "ha2atv": "Eigene Dashboards auf dem Apple TV, mit HA2ATV"
+    "ha2atv": "Deine Home Assistant-Dashboards auf dem Apple TV",
+    "appearance": "Darstellung",
+    "notifications": "Benachrichtigungen",
+    "no_show": "Nichts auf dem Apple TV zu sehen?",
+    "more": "Mehr für Apple TV",
+    "theatrium": "Smart-Home-Dashboard fürs Wohnzimmer",
+    "visualizer": "Visuelle Effekte, die sich zur Musik bewegen",
+    "more_note": "HA2ATV Notifications funktioniert auch ohne diese Apps"
   },
   "entity": {
     "event": {
@@ -81,9 +117,17 @@
           "name": "Kategorie",
           "description": "Ohne Angabe gilt die Kategorie der Automation."
         },
+        "apple_tv": {
+          "name": "Apple TV",
+          "description": "Ohne Auswahl erscheint sie auf jedem Apple TV."
+        },
         "color": {
           "name": "Symbolfarbe",
           "description": "Ohne Auswahl gilt die Farbe aus den Einstellungen."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Rotes Symbol. Erscheint vor anderen wartenden Benachrichtigungen."
         }
       }
     }
@@ -132,6 +176,9 @@
   "exceptions": {
     "not_set_up": {
       "message": "HA2ATV Notifications ist nicht eingerichtet. In Einstellungen > Geräte & Dienste hinzufügen."
+    },
+    "no_such_tv": {
+      "message": "Es gibt kein Apple TV mit dem Namen {name}. In Einstellungen > Geräte & Dienste > HA2ATV Notifications hinzufügen."
     }
   }
 }

@@ -18,6 +18,7 @@ class Alert:
     icon: str | None = None
     time: str | None = None
     color: str | None = None
+    urgent: bool = False  # Goes ahead of those that are not.
     sent: float = 0  # When it arrived, in seconds since 1970.
 
 
@@ -81,13 +82,23 @@ class AlertQueue:
 
     async def async_add(self, alert: Alert) -> None:
         """Show an alert now if the screen is free, otherwise hold it if there is room."""
-        if len(self._waiting) >= MAX_WAITING:
+        first_other = next(
+            (i for i, held in enumerate(self._waiting) if not held.urgent),
+            len(self._waiting),
+        )
+        no_room = len(self._waiting) >= MAX_WAITING
+        if no_room and alert.urgent and first_other < len(self._waiting):
+            self._waiting.pop()  # The last one is never urgent here.
+            no_room = False
+        if no_room:
             if not self._full:
                 _LOGGER.warning("Too many alerts are waiting, so some will not show")
             self._full = True
             return
         self._full = False
-        self._waiting.append(alert)
+        self._waiting.insert(
+            first_other if alert.urgent else len(self._waiting), alert
+        )
         if self._may_show():
             await self._async_show_waiting()
 
@@ -101,12 +112,15 @@ class AlertQueue:
     async def _async_show_waiting(self) -> None:
         self._showing = True
         shown = 1  # If drawing fails, drop only the first alert so the rest still show.
+        alerts = list(self._waiting)
         try:
-            shown = await self._show(list(self._waiting))
+            shown = await self._show(alerts)
         finally:
             self._showing = False
             if not self._stopped:
-                del self._waiting[: max(shown, 1)]
+                # An urgent one may have come in front of these in the meantime.
+                done = {id(alert) for alert in alerts[: max(shown, 1)]}
+                self._waiting = [held for held in self._waiting if id(held) not in done]
                 self._cancel_timer = self._call_later(self._popup_over)
 
     def _may_show(self) -> bool:

@@ -37,3 +37,7 @@ send:
             - red
             - purple
             - gray
+    urgent:
+      example: true
+      selector:
+        boolean:

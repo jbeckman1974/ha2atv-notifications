@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Afficher des notifications sur l’Apple TV",
-        "description": "HA2ATV Notifications ajoute une sonnette virtuelle à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nRemarque : tvOS ajoute dans la partie inférieure de toutes les notifications qu’une personne est à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.",
+        "description": "HA2ATV Notifications ajoute une sonnette virtuelle à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nRemarque : tvOS ajoute « Quelqu’un se tient devant la porte » dans la partie inférieure de toutes les notifications.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.",
         "data": {
           "add_to_home": "Ajouter la sonnette à Apple Home",
           "show_notifications": "Afficher les notifications de Home Assistant",
@@ -11,9 +11,33 @@
         },
         "data_description": {
           "add_to_home": "À désactiver uniquement pour configurer HomeKit Bridge vous-même.",
-          "show_notifications": "Les messages des notifications s’affichent aussi sur l’Apple TV.",
+          "show_notifications": "Les messages affichés dans Notifications apparaissent aussi sur l’Apple TV.",
           "keep_copy": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "apple_tv": {
+      "entry_type": "Apple TV",
+      "initiate_flow": {
+        "user": "Ajouter une Apple TV"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter une Apple TV",
+          "description": "Ajoute une sonnette pour une seule Apple TV, afin qu’une automatisation puisse choisir où s’affiche sa notification.\n\nEnsuite, ouvrez les notifications de Home Assistant et scannez le nouveau code QR avec votre iPhone ou iPad.\n\nPuis, sur chacune de vos autres Apple TV, accédez à Réglages > AirPlay et Apple Home > Caméras et sonnettes et désactivez Notifications de sonnette pour celle-ci.",
+          "data": {
+            "name": "Nom"
+          },
+          "data_description": {
+            "name": "Par exemple, Chambre."
+          }
+        }
+      },
+      "error": {
+        "no_name": "Saisissez un nom.",
+        "name_taken": "Une autre Apple TV porte déjà ce nom."
       }
     }
   },
@@ -25,10 +49,15 @@
     "background": "Arrière-plan",
     "time": "Heure",
     "show_notifications": "Afficher les notifications de Home Assistant",
-    "show_notifications_note": "Les messages des notifications s’affichent aussi sur l’Apple TV",
+    "show_notifications_note": "Les messages affichés dans Notifications apparaissent aussi sur l’Apple TV",
+    "show_sign_ins": "Afficher les échecs de connexion",
+    "show_sign_ins_note": "Avertissements de Home Assistant sur les connexions échouées et les adresses bloquées",
     "keep_copy": "Garder une copie de chaque notification dans Home Assistant",
     "icon_color_note": "Pour les notifications sans couleur choisie",
     "time_note": "Automatique suit le pays défini dans Home Assistant",
+    "door_note": "Expliquer le message de la porte",
+    "door_note_note": "Ajoute une note au-dessus de « Quelqu’un se tient devant la porte »",
+    "door_note_text": "Note",
     "keep_copy_note": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV",
     "categories": "Catégories",
     "categories_note": "Les notifications sans catégorie s’affichent toujours",
@@ -37,8 +66,8 @@
     "preview": "Aperçu",
     "one_notification": "Une notification",
     "list": "Liste",
-    "someone": "Quelqu’un est à la porte",
-    "someone_note": "Remarque : tvOS ajoute dans la partie inférieure de toutes les notifications qu’une personne est à la porte.",
+    "someone": "Quelqu’un se tient devant la porte",
+    "someone_note": "Remarque : tvOS ajoute « Quelqu’un se tient devant la porte » dans la partie inférieure de toutes les notifications.",
     "send_test": "Envoyer une notification de test",
     "sent": "Envoyée à l’Apple TV",
     "waiting": "S’affichera après la notification en cours",
@@ -46,7 +75,14 @@
     "no_answer": "Home Assistant ne répond pas. Vérifiez la connexion, puis réessayez.",
     "load_failed": "Impossible de charger les paramètres. Rechargez la page.",
     "back": "Retour",
-    "ha2atv": "Vos tableaux de bord sur l’Apple TV, avec HA2ATV"
+    "ha2atv": "Vos tableaux de bord Home Assistant sur l’Apple TV",
+    "appearance": "Apparence",
+    "notifications": "Notifications",
+    "no_show": "Rien sur l’Apple TV ?",
+    "more": "Plus d’apps pour Apple TV",
+    "theatrium": "Tableau de bord domotique pour le salon",
+    "visualizer": "Des visuels qui suivent votre musique",
+    "more_note": "HA2ATV Notifications fonctionne sans ces apps"
   },
   "entity": {
     "event": {
@@ -81,9 +117,17 @@
           "name": "Catégorie",
           "description": "La catégorie de l’automatisation s’applique si ce champ est vide."
         },
+        "apple_tv": {
+          "name": "Apple TV",
+          "description": "Toutes les Apple TV l’affichent si ce champ est vide."
+        },
         "color": {
           "name": "Couleur de l’icône",
           "description": "La couleur des paramètres s’applique si ce champ est vide."
+        },
+        "urgent": {
+          "name": "Urgent",
+          "description": "Icône rouge. S’affiche avant les autres notifications en attente."
         }
       }
     }
@@ -132,6 +176,9 @@
   "exceptions": {
     "not_set_up": {
       "message": "HA2ATV Notifications n’est pas configuré. Ajoutez-le dans Paramètres > Appareils et services."
+    },
+    "no_such_tv": {
+      "message": "Aucune Apple TV ne s’appelle {name}. Ajoutez-la dans Paramètres > Appareils et services > HA2ATV Notifications."
     }
   }
 }

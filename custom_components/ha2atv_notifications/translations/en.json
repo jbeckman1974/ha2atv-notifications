@@ -124,6 +124,10 @@
         "color": {
           "name": "Icon color",
           "description": "The color in settings applies if left empty."
+        },
+        "urgent": {
+          "name": "Urgent",
+          "description": "Red icon. Appears before other waiting notifications."
         }
       }
     }

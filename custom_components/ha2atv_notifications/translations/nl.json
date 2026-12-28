@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Meldingen tonen op Apple TV",
-        "description": "HA2ATV Notifications voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.",
+        "description": "HA2ATV Notifications voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet onder aan elke melding “Er is iemand aan de deur”.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.",
         "data": {
           "add_to_home": "Deurbel toevoegen aan Apple Home",
           "show_notifications": "Meldingen van Home Assistant tonen",
@@ -11,9 +11,33 @@
         },
         "data_description": {
           "add_to_home": "Alleen uitzetten om HomeKit Bridge zelf in te stellen.",
-          "show_notifications": "Berichten bij de meldingen verschijnen ook op Apple TV.",
-          "keep_copy": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV."
+          "show_notifications": "Berichten in Notificaties verschijnen ook op Apple TV.",
+          "keep_copy": "Kopieën blijven in Notificaties staan tot je ze sluit, en verschijnen in HA2ATV."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "apple_tv": {
+      "entry_type": "Apple TV",
+      "initiate_flow": {
+        "user": "Apple TV toevoegen"
+      },
+      "step": {
+        "user": {
+          "title": "Apple TV toevoegen",
+          "description": "Voegt een deurbel toe voor één Apple TV, zodat een automatisering kan kiezen waar de melding verschijnt.\n\nOpen daarna Notificaties in Home Assistant en scan de nieuwe QR-code met je iPhone of iPad.\n\nGa vervolgens op elk van je andere Apple TV’s naar Instellingen > AirPlay en Apple Woning > Camera’s en deurbellen en zet Deurbelmeldingen uit voor deze deurbel.",
+          "data": {
+            "name": "Naam"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld Slaapkamer."
+          }
+        }
+      },
+      "error": {
+        "no_name": "Voer een naam in.",
+        "name_taken": "Een andere Apple TV heeft deze naam al."
       }
     }
   },
@@ -25,11 +49,16 @@
     "background": "Achtergrond",
     "time": "Tijd",
     "show_notifications": "Meldingen van Home Assistant tonen",
-    "show_notifications_note": "Berichten bij de meldingen verschijnen ook op Apple TV",
+    "show_notifications_note": "Berichten in Notificaties verschijnen ook op Apple TV",
+    "show_sign_ins": "Mislukte inlogpogingen tonen",
+    "show_sign_ins_note": "Waarschuwingen van Home Assistant over mislukte inlogpogingen en geblokkeerde adressen",
     "keep_copy": "Een kopie van elke melding bewaren in Home Assistant",
     "icon_color_note": "Voor meldingen zonder eigen kleur",
     "time_note": "Automatisch volgt het land in Home Assistant",
-    "keep_copy_note": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV",
+    "door_note": "Deurmelding uitleggen",
+    "door_note_note": "Zet een notitie boven “Er is iemand aan de deur”",
+    "door_note_text": "Notitie",
+    "keep_copy_note": "Kopieën blijven in Notificaties staan tot je ze sluit, en verschijnen in HA2ATV",
     "categories": "Categorieën",
     "categories_note": "Meldingen zonder categorie verschijnen altijd",
     "no_categories": "Nog geen categorieën",
@@ -38,7 +67,7 @@
     "one_notification": "Eén melding",
     "list": "Lijst",
     "someone": "Er is iemand aan de deur",
-    "someone_note": "Let op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.",
+    "someone_note": "Let op: tvOS zet onder aan elke melding “Er is iemand aan de deur”.",
     "send_test": "Testmelding sturen",
     "sent": "Naar Apple TV gestuurd",
     "waiting": "Verschijnt na de huidige melding",
@@ -46,7 +75,14 @@
     "no_answer": "Geen antwoord van Home Assistant. Controleer de verbinding en probeer het opnieuw.",
     "load_failed": "De instellingen konden niet worden geladen. Laad de pagina opnieuw.",
     "back": "Terug",
-    "ha2atv": "Je dashboards op Apple TV, met HA2ATV"
+    "ha2atv": "Je Home Assistant-dashboards op Apple TV",
+    "appearance": "Weergave",
+    "notifications": "Meldingen",
+    "no_show": "Niets te zien op Apple TV?",
+    "more": "Meer voor Apple TV",
+    "theatrium": "Smarthome-dashboard voor de woonkamer",
+    "visualizer": "Beelden die meebewegen met je muziek",
+    "more_note": "HA2ATV Notifications werkt ook zonder deze apps"
   },
   "entity": {
     "event": {
@@ -81,9 +117,17 @@
           "name": "Categorie",
           "description": "Zonder keuze geldt de categorie van de automatisering."
         },
+        "apple_tv": {
+          "name": "Apple TV",
+          "description": "Zonder keuze verschijnt de melding op elke Apple TV."
+        },
         "color": {
           "name": "Pictogramkleur",
           "description": "Zonder keuze geldt de kleur uit de instellingen."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Rood pictogram. Verschijnt vóór andere wachtende meldingen."
         }
       }
     }
@@ -132,6 +176,9 @@
   "exceptions": {
     "not_set_up": {
       "message": "HA2ATV Notifications is niet ingesteld. Voeg het toe via Instellingen > Apparaten en diensten."
+    },
+    "no_such_tv": {
+      "message": "Er is geen Apple TV met de naam {name}. Voeg die toe via Instellingen > Apparaten en diensten > HA2ATV Notifications."
     }
   }
 }

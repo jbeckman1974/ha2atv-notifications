@@ -10,7 +10,7 @@ Every setting, field and limit. To install, start with the [setup steps](../READ
 - [Mute HA2ATV Virtual Doorbell on other devices](#mute-ha2atv-virtual-doorbell-on-other-devices)
 - [Limits](#limits)
 - [What it adds to your system](#what-it-adds-to-your-system)
-- [Install without the button](#install-without-the-button)
+- [Other ways to install](#other-ways-to-install)
 - [Troubleshooting](#troubleshooting)
 - [Update](#update)
 - [Remove](#remove)
@@ -43,6 +43,7 @@ data:
 | `title` | No | Short heading beside the icon. |
 | `icon` | No | A Material Design icon, such as `mdi:toothbrush`. The HA2ATV icon appears if left empty. |
 | `color` | No | `blue`, `green`, `orange`, `red`, `purple` or `gray`. The icon color in the settings applies if left empty. |
+| `urgent` | No | `true` gives the notification a red icon and shows it before others that are waiting. The one on screen stays until it leaves. Do not rely on it for smoke, carbon monoxide, security or medical alarms. |
 | `apple_tv` | No | The name of one Apple TV, or a list of names. Every Apple TV shows the notification if left empty. See [Choose the Apple TV](#choose-the-apple-tv). |
 | `category` | No | Replaces the automation's [category](#categories) for this notification. |
 
@@ -165,11 +166,11 @@ To hide HA2ATV Virtual Doorbell in the Home app, touch and hold it, then tap **R
 
 It uses the HomeKit Bridge and FFmpeg integrations that come with Home Assistant.
 
-## Install without the button
+## Other ways to install
 
 **With the GitHub link**
 
-1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
+1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**. If Home Assistant asks you to connect GitHub, follow the steps on screen, then select **Add from link** again. The connection only reads public information.
 2. Enter `https://github.com/nomi-digital/ha2atv-notifications` and select **Add**. If Home Assistant asks for a type, choose **Integration**.
 3. Select **HA2ATV Notifications** in the list, then **Install**. Restart Home Assistant if it asks.
 
@@ -177,9 +178,9 @@ It uses the HomeKit Bridge and FFmpeg integrations that come with Home Assistant
 
 Copy `custom_components/ha2atv_notifications` into the `custom_components` folder of your Home Assistant configuration, then restart Home Assistant.
 
-**Step 2 without the button**
+**Start setup**
 
-Go to **Settings > Devices & services > Add integration** and choose **HA2ATV Notifications**.
+In Home Assistant, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Notifications**.
 
 ## Troubleshooting
 
