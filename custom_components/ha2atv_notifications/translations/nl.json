@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Meldingen tonen op Apple TV",
-        "description": "HA2ATV Notifications voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.\n\n[Je dashboards op Apple TV, met HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.",
         "data": {
           "add_to_home": "Deurbel toevoegen aan Apple Home",
           "show_notifications": "Meldingen van Home Assistant tonen",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "Tv-meldingen",
+    "title": "HA2ATV Notifications",
     "text_size": "Tekstgrootte",
     "icon_size": "Pictogramgrootte",
     "icon_color": "Pictogramkleur",
@@ -39,8 +39,6 @@
     "list": "Lijst",
     "someone": "Er is iemand aan de deur",
     "someone_note": "Let op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.",
-    "on": "Aan",
-    "off": "Uit",
     "send_test": "Testmelding sturen",
     "sent": "Naar Apple TV gestuurd",
     "waiting": "Verschijnt na de huidige melding",

@@ -10,6 +10,13 @@ from support import PACKAGE, words
 
 # The owner wants the English settled first. Home Assistant shows English until then.
 NOT_TRANSLATED_YET = {
+    "/config_panel/appearance",
+    "/config_panel/more",
+    "/config_panel/more_note",
+    "/config_panel/no_show",
+    "/config_panel/notifications",
+    "/config_panel/theatrium",
+    "/config_panel/visualizer",
     "/config_panel/door_note",
     "/config_panel/door_note_note",
     "/config_panel/door_note_text",
@@ -52,12 +59,12 @@ class WordsTest(unittest.TestCase):
 
     def test_the_settings_page_uses_only_words_that_exist(self):
         script = (Path(PACKAGE) / "frontend" / "settings.js").read_text()
-        rows = script[script.index("const ROWS") : script.index("const STYLE")]
-        used = set(re.findall(r'"([a-z_]+)"', rows))
+        rows = script[script.index("const ROWS") : script.index("const HELP")]
+        used = set(re.findall(r'"([a-z_0-9]+)"', rows)) | {"appearance", "notifications"}
         used |= set(re.findall(r'#(?:text|say)\("([a-z0-9_]+)"', script))
         used |= set(re.findall(r'#fail\(error, "([a-z_]+)"', script))
         used |= {"categories_note", "no_categories_note", "door_note_text"}
-        used |= {"one_notification", "list", "on", "off", "sent", "waiting"}
+        used |= {"one_notification", "list", "sent", "waiting"}
         english = json.loads((Path(PACKAGE) / "translations" / "en.json").read_text())
         self.assertEqual(used, set(english["config_panel"]))
 

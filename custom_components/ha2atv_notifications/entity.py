@@ -38,7 +38,7 @@ class AlertsEntity(Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, doorbell.key)},
             name=doorbell.name,
-            manufacturer="HA2ATV",
-            model=MODEL_APPLE_TV if doorbell.tv_id else None,
+            manufacturer="Nomi Digital",
+            model=MODEL_APPLE_TV if doorbell.tv_id else "Virtual doorbell",
             entry_type=DeviceEntryType.SERVICE,
         )

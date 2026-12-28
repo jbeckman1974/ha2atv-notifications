@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Benachrichtigungen auf dem Apple TV zeigen",
-        "description": "HA2ATV Notifications fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.",
         "data": {
           "add_to_home": "Türklingel zu Apple Home hinzufügen",
           "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "TV-Benachrichtigungen",
+    "title": "HA2ATV Notifications",
     "text_size": "Textgröße",
     "icon_size": "Symbolgröße",
     "icon_color": "Symbolfarbe",
@@ -39,8 +39,6 @@
     "list": "Liste",
     "someone": "Jemand ist an der Tür",
     "someone_note": "Hinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.",
-    "on": "Ein",
-    "off": "Aus",
     "send_test": "Testbenachrichtigung senden",
     "sent": "An Apple TV gesendet",
     "waiting": "Erscheint nach der aktuellen Benachrichtigung",

@@ -1,17 +1,27 @@
 /* The HA2ATV Notifications settings page. Plain browser code, with nothing to build. */
 
 const DOMAIN = "ha2atv_notifications";
-const ROWS = [
-  ["text_size"],
-  ["icon_size"],
-  ["icon_color", "icon_color_note"],
-  ["background"],
-  ["time", "time_note"],
-  ["door_note", "door_note_note"],
-  ["show_notifications", "show_notifications_note"],
-  ["show_sign_ins", "show_sign_ins_note"],
-  ["keep_copy", "keep_copy_note"],
+const ROWS = {
+  appearance: [
+    ["text_size"],
+    ["icon_size"],
+    ["icon_color", "icon_color_note"],
+    ["background"],
+    ["time", "time_note"],
+    ["door_note", "door_note_note"],
+  ],
+  notifications: [
+    ["show_notifications", "show_notifications_note"],
+    ["show_sign_ins", "show_sign_ins_note"],
+    ["keep_copy", "keep_copy_note"],
+  ],
+};
+const APPS = [
+  ["HA2ATV", "ha2atv", "https://ha2atv.info"],
+  ["Theatrium", "theatrium", "https://theatrium.info"],
+  ["Theatrium Music Visualizer", "visualizer", "https://theatrium.info/musicvisualizer/"],
 ];
+const HELP = "https://ha2atv.info/notifications/#help";
 
 const STYLE = `
   :host {
@@ -62,15 +72,28 @@ const STYLE = `
     border: 1px solid var(--ha-card-border-color, var(--divider-color));
     border-radius: var(--ha-card-border-radius, 12px);
   }
-  .preview { position: sticky; top: calc(var(--header-height, 56px) + 24px); padding: 16px; }
+  .column { display: grid; gap: 24px; min-width: 0; }
+  .preview { padding: 16px; }
+  .preview .top { margin-top: -8px; }
   .screen {
+    position: relative;
     aspect-ratio: 16 / 9;
-    padding: 4% 4% 0;
-    border-radius: 8px;
-    background: #24403f;
+    padding: 3.5% 3.5% 0;
+    border: 6px solid #0b0b0c;
+    border-radius: 12px;
+    background: #22344a;
     overflow: hidden;
   }
-  .popup { width: 66%; margin-left: auto; border-radius: 18px; overflow: hidden; background: #4b6361; }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .popup {
+    position: relative;
+    width: 60%;
+    margin-left: auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgb(118 128 140 / 85%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  }
   .popup img { display: block; width: 100%; min-height: 40px; }
   .door {
     display: flex;
@@ -108,10 +131,15 @@ const STYLE = `
     font-weight: 500;
     cursor: pointer;
   }
-  .status { font-size: 14px; color: var(--secondary-text-color); }
+  button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--secondary-text-color); }
+  .status.sent { color: var(--primary-text-color); }
+  .status.sent svg { flex: none; color: var(--success-color, #43a047); }
+  .help { flex-basis: 100%; font-size: 14px; color: var(--primary-color); }
   .error { color: var(--error-color); }
   fieldset { min-width: 0; margin: 0; padding: 16px; border: 0; }
-  fieldset + fieldset { border-top: 1px solid var(--divider-color); }
+  .group > h2 { padding: 16px 16px 0; }
+  fieldset + fieldset, fieldset + .switches { border-top: 1px solid var(--divider-color); }
   legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-weight: 500; }
   .segments, .swatches, .note { clear: both; }
   .words { display: block; margin-top: 8px; }
@@ -151,24 +179,31 @@ const STYLE = `
     border-radius: 7px;
   }
   .segments input { width: 100%; height: 100%; }
+  .dark .segments { background: rgb(255 255 255 / 8%); }
+  .dark .segments input:checked + span { background: rgb(255 255 255 / 20%); }
   .segments input:checked + span {
     background: var(--card-background-color, #fff);
-    box-shadow: inset 0 0 0 2px var(--primary-color);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
     font-weight: 500;
   }
-  .switches, .none { clear: both; }
-  .none { margin: 0; font-size: 14px; }
-  .switches label {
+  .none { margin: 0; padding: 12px 16px 0; font-size: 14px; }
+  .switches { padding: 0 16px; }
+  .switches label:not(.words) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    min-height: 48px;
-    font-size: 14px;
+    min-height: 56px;
+    padding: 12px 0;
   }
   .switches label + label { border-top: 1px solid var(--divider-color); }
-  .switches input { width: 100%; height: 100%; }
-  .switches b { min-width: 0; padding: 4px 0; font-weight: 400; overflow-wrap: anywhere; }
+  .switches input[type="checkbox"] { width: 100%; height: 100%; }
+  .switches div { min-width: 0; overflow-wrap: anywhere; }
+  .switches b { display: block; font-weight: 500; }
+  .switches small { display: block; font-size: 14px; color: var(--secondary-text-color); }
+  .switches .words { margin: 0; padding-bottom: 16px; border: 0; }
+  .group > .note { margin: 0; padding: 0 16px 16px; }
+  .none + .note { padding-top: 4px; }
   .switches span {
     position: relative;
     order: 1;
@@ -207,25 +242,50 @@ const STYLE = `
     outline: 2px solid var(--primary-text-color);
     outline-offset: 2px;
   }
-  .more { grid-column: 1 / -1; margin: 0; font-size: 14px; }
-  .more a { color: var(--primary-color); }
-  @media (max-width: 760px) {
-    main { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 16px; }
+  .more .top { padding: 16px 16px 0; }
+  .maker { font-size: 14px; color: var(--secondary-text-color); }
+  .more a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 12px 16px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .more a + a { border-top: 1px solid var(--divider-color); }
+  .more a:hover { background: var(--secondary-background-color); }
+  .more a:focus-visible { outline-offset: -2px; }
+  .more img { display: block; width: 72px; height: auto; }
+  .more a.lead { grid-template-columns: minmax(0, 1fr) auto; }
+  .more .lead img { grid-column: 1 / -1; width: 100%; margin-bottom: 8px; }
+  .more b { display: block; font-weight: 500; }
+  .more small { display: block; font-size: 14px; color: var(--secondary-text-color); }
+  .more a > svg { color: var(--secondary-text-color); }
+  [dir="rtl"] .more a > svg { transform: scaleX(-1); }
+  .more .note { margin: 0; padding: 12px 16px 16px; border-top: 1px solid var(--divider-color); }
+  @media (max-width: 960px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 600px; padding-top: 16px; }
     /* Only the picture stays in view while the settings scroll under it. */
-    .preview { display: contents; }
+    .column, .preview { display: contents; }
     .screen {
       position: sticky;
       top: calc(var(--header-height, 56px) + 8px);
       z-index: 1;
       box-shadow: 0 0 0 8px var(--primary-background-color);
     }
+    .more { order: 1; }
     .popup { border-radius: 14px; }
     .door { padding: 5px 12px; font-size: 12px; }
-    .top { margin-bottom: -8px; }
+    .preview .top { margin-bottom: -8px; }
     .preview .note, .test { margin-top: 0; }
     .segments span { padding: 4px; }
     /* Longer words get more of the width. */
     .segments label { flex: 1 1 auto; }
+  }
+  /* On a phone held sideways, a pinned picture would cover the settings. */
+  @media (max-width: 960px) and (max-height: 640px) {
+    .screen { position: relative; top: 0; }
   }
 `;
 
@@ -233,6 +293,15 @@ const icon = (path, size = 24) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const BACK = icon("M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z");
 const CHECK = icon("M21 7 9 19l-5.5-5.5 1.41-1.41L9 16.17 19.59 5.59z", 20);
+const NEXT = icon("M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z");
+/* An evening view for the television, drawn here so the page loads nothing from outside. */
+const SCENE = `<svg class="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1b2c46"/><stop offset=".55" stop-color="#5a6484"/><stop offset=".8" stop-color="#d99a78"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h320v180H0z"/>
+  <path fill="#5f6381" d="m0 128 40-22 34 16 46-34 40 28 36-18 44 26 38-20 42 22v54H0z"/>
+  <path fill="#3b4663" d="m0 146 52-20 48 18 54-24 58 26 50-18 58 20v32H0z"/>
+  <path fill="#1d2940" d="M0 164q60-22 126-8t194-6v30H0z"/>
+</svg>`;
 const CAMERA = icon(
   "M12 2a8 8 0 0 0-3 15.42V20H7v2h10v-2h-2v-2.58A8 8 0 0 0 12 2m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
 );
@@ -289,13 +358,15 @@ class AlertsSettings extends HTMLElement {
   }
 
   #choice(setting, value) {
-    if (typeof value === "boolean") return this.#text(value ? "on" : "off");
     const name = setting === "icon_color" ? "color" : setting;
     return this.localize(`component.${DOMAIN}.selector.${name}.options.${value}`);
   }
 
   #build() {
-    const page = element("div", { dir: getComputedStyle(this).direction });
+    const page = element("div", {
+      dir: getComputedStyle(this).direction,
+      className: this.#hass.themes?.darkMode ? "dark" : "",
+    });
     const back = element("a", {
       className: "back",
       href: `/config/integrations/integration/${DOMAIN}`,
@@ -325,8 +396,8 @@ class AlertsSettings extends HTMLElement {
       this.#say("");
       this.#redraw();
     });
-    const test = element("button", { type: "button", textContent: this.#text("send_test") });
-    test.addEventListener("click", () => this.#test());
+    this.test = element("button", { type: "button", textContent: this.#text("send_test") });
+    this.test.addEventListener("click", () => this.#test());
 
     const preview = element(
       "section",
@@ -339,37 +410,100 @@ class AlertsSettings extends HTMLElement {
       ),
       element(
         "div",
-        { className: "screen" },
+        { className: "screen", innerHTML: SCENE },
         element("div", { className: "popup" }, this.picture, door),
       ),
       element("p", { className: "note", textContent: this.#text("someone_note") }),
-      element("div", { className: "test" }, test, this.status),
+      element(
+        "div",
+        { className: "test" },
+        this.test,
+        this.status,
+        element("a", {
+          className: "help",
+          href: HELP,
+          target: "_blank",
+          rel: "noopener",
+          textContent: this.#text("no_show"),
+        }),
+      ),
     );
-    const settings = element("section", { className: "card" });
-    for (const [setting, note] of ROWS) settings.append(this.#row(setting, note));
-    settings.append(this.#categories());
+    const groups = Object.entries(ROWS).map(([name, rows]) => this.#group(name, rows));
 
     page.append(
       element("header", {}, back, element("h1", { textContent: this.#text("title") })),
       element(
         "main",
         {},
-        preview,
-        settings,
-        element(
-          "p",
-          { className: "more" },
-          element("a", {
-            href: "https://ha2atv.info",
-            target: "_blank",
-            rel: "noopener",
-            textContent: this.#text("ha2atv"),
-          }),
-        ),
+        element("div", { className: "column" }, preview, this.#apps()),
+        element("div", { className: "column" }, ...groups, this.#categories()),
       ),
     );
     this.shadowRoot.append(page);
     this.#ready = true;
+  }
+
+  #group(name, rows) {
+    const card = element(
+      "section",
+      { className: "card group" },
+      element("h2", { textContent: this.#text(name) }),
+    );
+    let switches;
+    for (const [setting, note] of rows) {
+      if (typeof this.data.settings[setting] !== "boolean") {
+        card.append(this.#row(setting, note));
+        continue;
+      }
+      if (!switches) card.append((switches = element("div", { className: "switches" })));
+      const input = this.#toggle(switches, this.#text(setting), this.data.settings[setting], this.#text(note));
+      input.name = setting;
+      input.addEventListener("change", () => this.#save(setting, input.checked));
+      if (setting === "door_note") switches.append(this.#noteText(input.checked));
+    }
+    return card;
+  }
+
+  #toggle(list, name, on, note) {
+    const input = element("input", { type: "checkbox", checked: on });
+    input.setAttribute("role", "switch");
+    const words = element("div", {}, element("b", { textContent: name }));
+    if (note) words.append(element("small", { textContent: note }));
+    list.append(element("label", {}, input, element("span"), words));
+    return input;
+  }
+
+  #apps() {
+    const card = element(
+      "section",
+      { className: "card more" },
+      element(
+        "div",
+        { className: "top" },
+        element("h2", { textContent: this.#text("more") }),
+        element("span", { className: "maker", textContent: "Nomi Digital" }),
+      ),
+    );
+    for (const [name, key, href] of APPS) {
+      const lead = key === "ha2atv";
+      const look = lead ? (this.#hass.themes?.darkMode ? "-dark" : "-light") : "";
+      const picture = element("img", { alt: "", src: new URL(`${key}${look}.webp`, import.meta.url).href });
+      const link = element(
+        "a",
+        { className: lead ? "lead" : "", href, target: "_blank", rel: "noopener" },
+        picture,
+        element(
+          "div",
+          {},
+          element("b", { textContent: name }),
+          element("small", { textContent: this.#text(key) }),
+        ),
+      );
+      link.insertAdjacentHTML("beforeend", NEXT);
+      card.append(link);
+    }
+    card.append(element("p", { className: "note", textContent: this.#text("more_note") }));
+    return card;
   }
 
   #row(setting, note) {
@@ -385,7 +519,6 @@ class AlertsSettings extends HTMLElement {
       element("legend", { textContent: this.#text(setting) }),
       controls,
     );
-    if (setting === "door_note") row.append(this.#noteText(now));
     if (note) row.append(element("p", { className: "note", textContent: this.#text(note) }));
     row.addEventListener("change", (event) =>
       this.#save(setting, choices.find((value) => String(value) === event.target.value)),
@@ -415,27 +548,25 @@ class AlertsSettings extends HTMLElement {
   }
 
   #categories() {
-    const row = element(
-      "fieldset",
-      {},
-      element("legend", { textContent: this.#text("categories") }),
+    const card = element(
+      "section",
+      { className: "card group" },
+      element("h2", { textContent: this.#text("categories") }),
     );
     const some = this.data.categories;
     if (some.length) {
       const list = element("div", { className: "switches" });
       for (const { name, on } of some) {
-        const input = element("input", { type: "checkbox", checked: on });
-        input.setAttribute("role", "switch");
+        const input = this.#toggle(list, name, on);
         input.addEventListener("change", () => this.#switch(name, input));
-        list.append(element("label", {}, input, element("span"), element("b", { textContent: name })));
       }
-      row.append(list);
+      card.append(list);
     } else {
-      row.append(element("p", { className: "none", textContent: this.#text("no_categories") }));
+      card.append(element("p", { className: "none", textContent: this.#text("no_categories") }));
     }
     const note = this.#text(some.length ? "categories_note" : "no_categories_note");
-    row.append(element("p", { className: "note", textContent: note }));
-    return row;
+    card.append(element("p", { className: "note", textContent: note }));
+    return card;
   }
 
   #switch(name, input) {
@@ -493,7 +624,8 @@ class AlertsSettings extends HTMLElement {
           if (input.type === "text") {
             // Words typed since then are still waiting to be saved.
             if (input.value === value) input.value = kept;
-          } else input.checked = input.value === kept;
+          } else if (input.type === "checkbox") input.checked = this.data.settings[setting];
+          else input.checked = input.value === kept;
       });
   }
 
@@ -508,6 +640,9 @@ class AlertsSettings extends HTMLElement {
   }
 
   async #test() {
+    if (this.testing) return;
+    this.testing = true;
+    this.test.setAttribute("aria-disabled", "true");
     this.#say("");
     try {
       await this.#saving;
@@ -515,6 +650,9 @@ class AlertsSettings extends HTMLElement {
       this.#say(waiting ? "waiting" : "sent");
     } catch (error) {
       this.#fail(error, "no_answer");
+    } finally {
+      this.testing = false;
+      this.test.removeAttribute("aria-disabled");
     }
   }
 
@@ -526,6 +664,8 @@ class AlertsSettings extends HTMLElement {
   #say(key, wrong = false) {
     this.status.textContent = key ? this.#text(key) : "";
     this.status.classList.toggle("error", wrong);
+    this.status.classList.toggle("sent", key === "sent");
+    if (key === "sent") this.status.insertAdjacentHTML("afterbegin", CHECK);
   }
 }
 

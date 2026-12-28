@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Afficher des notifications sur l’Apple TV",
-        "description": "HA2ATV Notifications ajoute une sonnette virtuelle à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nRemarque : tvOS ajoute dans la partie inférieure de toutes les notifications qu’une personne est à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.\n\n[Vos tableaux de bord sur l’Apple TV, avec HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications ajoute une sonnette virtuelle à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV.\n\nRemarque : tvOS ajoute dans la partie inférieure de toutes les notifications qu’une personne est à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone ou iPad.",
         "data": {
           "add_to_home": "Ajouter la sonnette à Apple Home",
           "show_notifications": "Afficher les notifications de Home Assistant",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "Notifications TV",
+    "title": "HA2ATV Notifications",
     "text_size": "Taille du texte",
     "icon_size": "Taille de l’icône",
     "icon_color": "Couleur de l’icône",
@@ -39,8 +39,6 @@
     "list": "Liste",
     "someone": "Quelqu’un est à la porte",
     "someone_note": "Remarque : tvOS ajoute dans la partie inférieure de toutes les notifications qu’une personne est à la porte.",
-    "on": "Oui",
-    "off": "Non",
     "send_test": "Envoyer une notification de test",
     "sent": "Envoyée à l’Apple TV",
     "waiting": "S’affichera après la notification en cours",

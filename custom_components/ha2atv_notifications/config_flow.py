@@ -20,7 +20,6 @@ from .const import (
     CONF_KEEP_COPY,
     CONF_SHOW_NOTIFICATIONS,
     DOMAIN,
-    HA2ATV_URL,
     SUBENTRY_APPLE_TV,
 )
 
@@ -53,7 +52,6 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         return self.async_show_form(
             step_id="user",
-            description_placeholders={"ha2atv_url": HA2ATV_URL},
             data_schema=probatio.Schema(
                 {
                     probatio.Required(CONF_ADD_TO_HOME, default=True): BooleanSelector(),

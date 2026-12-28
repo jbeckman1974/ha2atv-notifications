@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mostrar notificaciones en el Apple TV",
-        "description": "HA2ATV Notifications añade un timbre virtual a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nNota: tvOS añade en la parte inferior de todas las notificaciones que hay alguien en la puerta.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone o iPad.\n\n[Tus paneles en el Apple TV, con HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications añade un timbre virtual a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nNota: tvOS añade en la parte inferior de todas las notificaciones que hay alguien en la puerta.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone o iPad.",
         "data": {
           "add_to_home": "Añadir el timbre a Apple Home",
           "show_notifications": "Mostrar las notificaciones de Home Assistant",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "Notificaciones en la TV",
+    "title": "HA2ATV Notifications",
     "text_size": "Tamaño del texto",
     "icon_size": "Tamaño del icono",
     "icon_color": "Color del icono",
@@ -39,8 +39,6 @@
     "list": "Lista",
     "someone": "Hay alguien en la puerta",
     "someone_note": "Nota: tvOS añade en la parte inferior de todas las notificaciones que hay alguien en la puerta.",
-    "on": "Sí",
-    "off": "No",
     "send_test": "Enviar una notificación de prueba",
     "sent": "Enviado al Apple TV",
     "waiting": "Aparecerá después de la notificación actual",

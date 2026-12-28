@@ -30,8 +30,10 @@ from .render import BACKGROUNDS, ICON_SIZES, TEXT_SIZES, TILE_COLORS
 from .screen import AlertScreen
 from .words import DOOR_NOTE
 
+_FOLDER = Path(__file__).parent / "frontend"
 _URL = f"/{DOMAIN}/settings.js"
-_FILE = Path(__file__).parent / "frontend" / "settings.js"
+_FILE = _FOLDER / "settings.js"
+_PICTURES = ("ha2atv-dark", "ha2atv-light", "theatrium", "visualizer")
 
 # Every setting and its choices. A new setup uses the first, unless NEW says otherwise.
 CHOICES: dict[str, list[Any]] = {
@@ -51,7 +53,15 @@ NEW: dict[str, Any] = {CONF_DOOR_NOTE: False}
 async def async_setup_page(hass: HomeAssistant) -> None:
     """Serve the page's script and answer its requests."""
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(_URL, str(_FILE), cache_headers=True)]
+        [
+            StaticPathConfig(_URL, str(_FILE), cache_headers=True),
+            *(
+                StaticPathConfig(
+                    f"/{DOMAIN}/{name}.webp", str(_FOLDER / f"{name}.webp"), cache_headers=True
+                )
+                for name in _PICTURES
+            ),
+        ]
     )
     websocket_api.async_register_command(hass, _ws_settings)
     websocket_api.async_register_command(hass, _ws_save)

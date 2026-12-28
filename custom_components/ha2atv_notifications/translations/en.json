@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Show notifications on Apple TV",
-        "description": "HA2ATV Notifications adds a virtual doorbell to Apple Home. Each message rings the doorbell and appears on Apple TV.\n\nNote: tvOS adds “Someone is at the door” to the lower section of all notifications.\n\nAfter setup, open Notifications in Home Assistant and scan the QR code with your iPhone or iPad.\n\n[Your dashboards on Apple TV, with HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications adds a virtual doorbell to Apple Home. Each message rings the doorbell and appears on Apple TV.\n\nNote: tvOS adds “Someone is at the door” to the lower section of all notifications.\n\nAfter setup, open Notifications in Home Assistant and scan the QR code with your iPhone or iPad.",
         "data": {
           "add_to_home": "Add the doorbell to Apple Home",
           "show_notifications": "Show Home Assistant notifications",
@@ -42,7 +42,7 @@
     }
   },
   "config_panel": {
-    "title": "TV notifications",
+    "title": "HA2ATV Notifications",
     "text_size": "Text size",
     "icon_size": "Icon size",
     "icon_color": "Icon color",
@@ -68,8 +68,6 @@
     "list": "List",
     "someone": "Someone is at the door",
     "someone_note": "Note: tvOS adds “Someone is at the door” to the lower section of all notifications.",
-    "on": "On",
-    "off": "Off",
     "send_test": "Send a test notification",
     "sent": "Sent to Apple TV",
     "waiting": "Shows after the notification now on screen",
@@ -77,7 +75,14 @@
     "no_answer": "No answer from Home Assistant. Check the connection and try again.",
     "load_failed": "Settings could not load. Reload the page.",
     "back": "Back",
-    "ha2atv": "Your dashboards on Apple TV, with HA2ATV"
+    "ha2atv": "Your Home Assistant dashboards on Apple TV",
+    "appearance": "Appearance",
+    "notifications": "Notifications",
+    "no_show": "Nothing on Apple TV?",
+    "more": "More for Apple TV",
+    "theatrium": "Smart home dashboard for the living room",
+    "visualizer": "Visuals that move with your music",
+    "more_note": "HA2ATV Notifications works without these apps"
   },
   "entity": {
     "event": {
