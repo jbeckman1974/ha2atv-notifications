@@ -44,6 +44,20 @@ class PlainTextTest(unittest.TestCase):
             self.assertLess(perf_counter() - start, 0.5, text[:4])
 
 
+class WithoutLinksTest(unittest.TestCase):
+    """Words from outside must not become links or pictures in Notifications."""
+
+    def test_marks_are_broken_and_the_words_stay(self):
+        text = '![x](http://a.b/c.png) [y](http://a.b) <img src="http://a.b">\n[z]: http://a.b'
+        made = plain_text.without_links(text)
+        self.assertEqual(made.replace("\u200b", ""), text)
+        for mark in ("](", "]:", "][", "<i"):
+            self.assertNotIn(mark, made)
+
+    def test_ordinary_words_are_untouched(self):
+        self.assertEqual(plain_text.without_links("The washer is done"), "The washer is done")
+
+
 class RepeatsTest(unittest.TestCase):
     """The same notification, over and over."""
 

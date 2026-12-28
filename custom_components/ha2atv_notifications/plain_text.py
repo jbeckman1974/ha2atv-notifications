@@ -42,6 +42,16 @@ def plain_text(markdown: str) -> str:
     return unescape(text).strip()
 
 
+def without_links(text: str) -> str:
+    """Return a message whose links, pictures and HTML show as the text they are.
+
+    Home Assistant formats its Notifications. A message may hold words from outside,
+    such as the subject of an email, and those must not load a picture from anywhere.
+    An invisible space breaks the marks, as not every app understands backslashes.
+    """
+    return re.sub(r"([\]<])", "\\1\u200b", text)
+
+
 class Repeats:
     """Tells a notification with something new to say from one that only counts on.
 

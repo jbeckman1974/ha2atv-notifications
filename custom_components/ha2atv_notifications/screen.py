@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, replace
 import logging
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -30,11 +31,14 @@ from .const import (
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
     CONF_SHOW_NOTIFICATIONS,
+    CONF_SHOW_SIGN_INS,
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
     KEEP_WAITING_SECONDS,
-    MAX_WAITING_NOTIFICATIONS,
+    MAX_MESSAGE_LENGTH,
+    MAX_TITLE_LENGTH,
+    MAX_WAITING,
     POPUP_SECONDS,
     SUBENTRY_APPLE_TV,
     TWELVE_HOUR_COUNTRIES,
@@ -68,9 +72,13 @@ def categories_store(hass: HomeAssistant) -> Store[dict[str, dict[str, Any]]]:
 
 
 def _replace(path: Path, data: bytes, outdated: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    # Messages can be private, so only Home Assistant's own user may read them.
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.parent.chmod(0o700)
     new = path.with_suffix(".new")
-    new.write_bytes(data)
+    new.unlink(missing_ok=True)
+    with open(new, "wb", opener=lambda name, flags: os.open(name, flags, 0o600)) as file:
+        file.write(data)
     # Without this, a clip that could not be made again would bring back an old alert.
     outdated.unlink(missing_ok=True)
     new.replace(path)
@@ -99,6 +107,7 @@ class Doorbell:
         self.name = f"HA2ATV {tv.title}" if tv else "HA2ATV virtual doorbell"
         self.key = self.tv_id or entry.entry_id
         self.image: bytes | None = None
+        self._first: Alert | None = None
         self.on_picture: CALLBACK_TYPE | None = None
         self.on_ring: CALLBACK_TYPE | None = None
         folder = storage_folder(hass, self.tv_id)
@@ -109,16 +118,13 @@ class Doorbell:
         self._look = look
         self._store = waiting_store(hass, self.tv_id)
         self.queue = AlertQueue(
-            self._async_show, self._call_later, self._run, blocked, freed
+            self._async_show, self._call_later, self._run, blocked, freed, self._quiet
         )
 
     async def async_start(self, first: Alert) -> None:
-        """Bring back the last picture and what was waiting, or draw a first picture."""
-        self.image = await self.hass.async_add_executor_job(self._read_picture)
-        if self.image is None:
-            await self._async_draw([first])
-        else:
-            self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
+        """Draw the picture shown between alerts, and bring back what was waiting."""
+        self._first = first
+        await self._async_draw([first])
         oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
         saved = [Alert(**alert) for alert in await self._store.async_load() or []]
         self.queue.restore([alert for alert in saved if alert.sent > oldest])
@@ -159,14 +165,18 @@ class Doorbell:
             return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
         return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
 
-    def _read_picture(self) -> bytes | None:
+    def _quiet(self) -> None:
+        self._run(self._async_clear())
+
+    async def _async_clear(self) -> None:
+        """Take an alert out of the camera, which everyone in Apple Home can open."""
         try:
-            return self._picture.read_bytes() or None
-        except FileNotFoundError:
-            return None
-        except OSError as err:
-            _LOGGER.warning("Could not read the last picture: %r", err)
-            return None
+            await self._async_draw([self._first], unless=lambda: self.queue.busy)
+        except Exception:
+            _LOGGER.exception("Could not clear the last alert")
+            return
+        if self.on_picture and not self.queue.busy:
+            self.on_picture()
 
     def _call_later(self, over: Callable[[], None]) -> Callable[[], None]:
         @callback
@@ -190,8 +200,13 @@ class Doorbell:
             self.on_ring()
         return shown
 
-    async def _async_draw(self, alerts: list[Alert]) -> int:
+    async def _async_draw(
+        self, alerts: list[Alert], unless: Callable[[], bool] = lambda: False
+    ) -> int:
         async with self._drawing:
+            # A new alert may have come while this waited for its turn.
+            if unless() or self.queue.stopped:
+                return 0
             image, shown = await self.hass.async_add_executor_job(
                 draw_alerts, alerts, self._look()
             )
@@ -260,10 +275,14 @@ class AlertScreen:
         self._early: list[tuple[Alert, Context | None]] = []
 
     async def async_start(self) -> None:
-        """Bring back the last picture, or draw a first one."""
+        """Draw the first pictures and follow Home Assistant's notifications."""
         # First, so that nothing added while the rest loads is missed.
         self.entry.async_on_unload(
-            async_follow_notifications(self.hass, self._show_notification)
+            async_follow_notifications(
+                self.hass,
+                self._show_notification,
+                lambda: self.entry.options.get(CONF_SHOW_SIGN_INS, False),
+            )
         )
         first = Alert(self.words["first"], self.words["first_title"])
         for doorbell in self.doorbells:
@@ -328,7 +347,13 @@ class AlertScreen:
             if not wanted:
                 return
         sent = dt_util.utcnow().timestamp()
-        alert = replace(alert, time=alert.time or self._time_now(), sent=sent)
+        alert = replace(
+            alert,
+            message=alert.message[:MAX_MESSAGE_LENGTH],
+            title=alert.title and alert.title[:MAX_TITLE_LENGTH],
+            time=alert.time or self._time_now(),
+            sent=sent,
+        )
         chosen = [self.tvs[tv] for tv in dict.fromkeys(tvs)] or [self.main]
         await asyncio.gather(*(doorbell.async_add(alert) for doorbell in chosen))
 
@@ -340,8 +365,8 @@ class AlertScreen:
         if not self._started:
             alert = replace(alert, time=self._time_now())
             self._early.append((alert, context))
-            del self._early[MAX_WAITING_NOTIFICATIONS:]
-        elif len(self.main.queue.waiting) < MAX_WAITING_NOTIFICATIONS:
+            del self._early[MAX_WAITING:]
+        elif len(self.main.queue.waiting) < MAX_WAITING:
             self._run(self._async_send_notification(alert, context))
 
     async def _async_send_notification(

@@ -13,7 +13,13 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         self.shown, self.timers, self.tasks, self.fits, self.fail = [], [], [], 4, set()
-        self.queue = AlertQueue(self.show, self.call_later, self.tasks.append)
+        self.queue = AlertQueue(
+            self.show,
+            self.call_later,
+            self.tasks.append,
+            quiet=lambda: self.quiet.append(len(self.shown)),
+        )
+        self.quiet = []
 
     async def show(self, alerts):
         if alerts[0].message in self.fail:
@@ -33,6 +39,21 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
     async def test_first_alert_shows_at_once(self):
         await self.queue.async_add(Alert("a"))
         self.assertEqual(self.shown, [["a"]])
+
+    async def test_a_flood_does_not_wait_for_hours(self):
+        for number in range(500):
+            await self.queue.async_add(Alert(str(number)))
+        self.assertEqual(len(self.queue.waiting), 20)
+        self.queue.restore([Alert("old")] * 500)
+        self.assertEqual(len(self.queue.waiting), 20)
+
+    async def test_the_picture_is_cleared_only_after_the_last_popup(self):
+        await self.queue.async_add(Alert("a"))
+        await self.queue.async_add(Alert("b"))
+        await self.popup_over()
+        self.assertEqual(self.quiet, [])
+        await self.popup_over()
+        self.assertEqual(self.quiet, [2])
 
     async def test_nothing_is_shown_once_stopped(self):
         await self.queue.async_add(Alert("a"))

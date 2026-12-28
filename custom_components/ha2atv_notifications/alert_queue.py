@@ -4,6 +4,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 import logging
 
+from .const import MAX_WAITING
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -27,6 +29,7 @@ class AlertQueue:
     returns a function that cancels it. `run` starts a coroutine in the background.
     `blocked` tells whether another queue has a pop-up on the same screen, and
     `freed` is called when this queue's pop-up is over, so that others can go on.
+    `quiet` is called when a pop-up is over and nothing in this queue follows it.
     """
 
     def __init__(
@@ -36,6 +39,7 @@ class AlertQueue:
         run: Callable[[Awaitable[None]], None],
         blocked: Callable[[], bool] = lambda: False,
         freed: Callable[[], None] = lambda: None,
+        quiet: Callable[[], None] = lambda: None,
     ) -> None:
         """Set up an empty queue."""
         self._show = show
@@ -43,6 +47,8 @@ class AlertQueue:
         self._run = run
         self._blocked = blocked
         self._freed = freed
+        self._quiet = quiet
+        self._full = False
         self._waiting: list[Alert] = []
         self._showing = False
         self._cancel_timer: Callable[[], None] | None = None
@@ -66,6 +72,7 @@ class AlertQueue:
     def restore(self, alerts: list[Alert]) -> None:
         """Bring back alerts that were waiting when the last queue stopped."""
         self._waiting[:0] = alerts
+        del self._waiting[MAX_WAITING:]
 
     def resume(self) -> None:
         """Show restored alerts once a pop-up from before the restart must be over."""
@@ -73,7 +80,13 @@ class AlertQueue:
             self._cancel_timer = self._call_later(self._popup_over)
 
     async def async_add(self, alert: Alert) -> None:
-        """Show an alert now if the screen is free, otherwise hold it."""
+        """Show an alert now if the screen is free, otherwise hold it if there is room."""
+        if len(self._waiting) >= MAX_WAITING:
+            if not self._full:
+                _LOGGER.warning("Too many alerts are waiting, so some will not show")
+            self._full = True
+            return
+        self._full = False
         self._waiting.append(alert)
         if self._may_show():
             await self._async_show_waiting()
@@ -108,6 +121,8 @@ class AlertQueue:
         self._cancel_timer = None
         self._freed()
         self.go_on()
+        if not self._waiting:
+            self._quiet()
 
     async def _async_show_in_background(self) -> None:
         # An alert may have taken the screen between the timer and this task.

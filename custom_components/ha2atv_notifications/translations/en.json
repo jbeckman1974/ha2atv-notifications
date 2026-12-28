@@ -50,6 +50,8 @@
     "time": "Time",
     "show_notifications": "Show Home Assistant notifications",
     "show_notifications_note": "Messages in Notifications also appear on Apple TV",
+    "show_sign_ins": "Show failed sign-ins",
+    "show_sign_ins_note": "Home Assistant warnings about wrong sign-ins and blocked addresses",
     "keep_copy": "Keep a copy in Home Assistant",
     "icon_color_note": "For notifications without a color of their own",
     "time_note": "Automatic follows the country set in Home Assistant",

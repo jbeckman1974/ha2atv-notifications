@@ -8,6 +8,7 @@ HA2ATV_URL: Final = "https://ha2atv.info"
 CONF_ADD_TO_HOME: Final = "add_to_home"
 CONF_KEEP_COPY: Final = "keep_copy"
 CONF_SHOW_NOTIFICATIONS: Final = "show_notifications"
+CONF_SHOW_SIGN_INS: Final = "show_sign_ins"
 CONF_TEXT_SIZE: Final = "text_size"
 CONF_ICON_SIZE: Final = "icon_size"
 CONF_ICON_COLOR: Final = "icon_color"
@@ -33,8 +34,12 @@ TWELVE_HOUR_COUNTRIES: Final = frozenset(
 # Alerts still waiting when Home Assistant stops are shown after it starts again,
 # unless they are older than this.
 KEEP_WAITING_SECONDS: Final = 3600
-# A fault that fills Home Assistant's Notifications must not ring for hours.
-MAX_WAITING_NOTIFICATIONS: Final = 20
+# A fault that sends alert after alert must not ring for hours, or fill the memory.
+MAX_WAITING: Final = 20
+MAX_MESSAGE_LENGTH: Final = 2000  # More than fits on screen.
+MAX_TITLE_LENGTH: Final = 200
+MAX_COPIES: Final = 100
+MAX_COPY_LENGTH: Final = 10000
 # About as much as fits on the two lines the note may use.
 MAX_DOOR_NOTE_LENGTH: Final = 80
 CLIP_TIMEOUT_SECONDS: Final = 10

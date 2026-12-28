@@ -9,6 +9,7 @@ const ROWS = [
   ["time", "time_note"],
   ["door_note", "door_note_note"],
   ["show_notifications", "show_notifications_note"],
+  ["show_sign_ins", "show_sign_ins_note"],
   ["keep_copy", "keep_copy_note"],
 ];
 

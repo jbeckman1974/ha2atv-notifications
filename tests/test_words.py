@@ -13,6 +13,8 @@ NOT_TRANSLATED_YET = {
     "/config_panel/door_note",
     "/config_panel/door_note_note",
     "/config_panel/door_note_text",
+    "/config_panel/show_sign_ins",
+    "/config_panel/show_sign_ins_note",
     "/config_subentries/apple_tv/entry_type",
     "/config_subentries/apple_tv/error/name_taken",
     "/config_subentries/apple_tv/error/no_name",

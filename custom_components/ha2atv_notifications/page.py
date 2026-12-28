@@ -20,6 +20,7 @@ from .const import (
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
     CONF_SHOW_NOTIFICATIONS,
+    CONF_SHOW_SIGN_INS,
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
@@ -41,9 +42,10 @@ CHOICES: dict[str, list[Any]] = {
     CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
     CONF_DOOR_NOTE: [True, False],
     CONF_SHOW_NOTIFICATIONS: [True, False],
+    CONF_SHOW_SIGN_INS: [True, False],
     CONF_KEEP_COPY: [True, False],
 }
-NEW: dict[str, Any] = {CONF_DOOR_NOTE: False}
+NEW: dict[str, Any] = {CONF_DOOR_NOTE: False, CONF_SHOW_SIGN_INS: False}
 
 
 async def async_setup_page(hass: HomeAssistant) -> None:

@@ -97,7 +97,7 @@ Everything in Home Assistant's **Notifications** appears on Apple TV: [persisten
 - Messages appear as plain text, sized to read across the room.
 - A notification from an automation uses that automation's [category](#categories).
 - A notification that keeps updating, such as a download showing its progress, appears three times in ten minutes at most.
-- Up to 20 notifications can wait their turn.
+- Failed sign-ins stay off the TV unless **Show failed sign-ins** is on.
 
 ## Categories
 
@@ -128,7 +128,8 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 | Time | Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant. |
 | Explain the door message | On or off. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
 | Show Home Assistant notifications | On or off |
-| Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. |
+| Show failed sign-ins | On or off. Home Assistant's warnings about wrong sign-ins and blocked addresses. Off for a new setup, because anyone who can reach your Home Assistant can cause them. |
+| Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. The newest 100 are kept. |
 | Categories | A switch for each category your notifications have used |
 
 ## Mute HA2ATV virtual doorbell on other devices
@@ -143,21 +144,22 @@ To hide HA2ATV virtual doorbell in the Home app, touch and hold it, then tap **R
 
 - **One notification at a time.** A new notification waits until the one on screen has left. Those that waited appear together, in a list of up to four.
 - **Other doorbells.** HA2ATV Notifications won't interfere with your existing doorbell integrations. HA2ATV virtual doorbell is a separate accessory in Apple Home, with its own notification settings. Your other doorbells keep their settings and automations.
+- **Waiting notifications.** Up to 20 can wait their turn. Any more do not appear on Apple TV. Those from automations still leave a copy in Notifications.
 - **Restarts.** Notifications still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
-- **Long messages** are cut off after about five lines. The copy in Notifications has the full text.
+- **Long messages** are cut off after about five lines. The copy in Notifications has the full text, up to 10,000 characters. Links and pictures in it show as plain text.
 - **Emoji** are left out.
 - **Alphabets.** Latin, Greek and Cyrillic.
 - **Languages.** The settings page and the test notification are in English, Dutch, French, German and Spanish.
 - HomePods set to announce doorbells may chime. Change a HomePod's doorbell setting in the Home app.
 - Every Apple TV in the home shows notifications. To stop them on one, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** on that Apple TV and turn off **Doorbell Notifications**. To send some to one Apple TV only, see [Choose the Apple TV](#choose-the-apple-tv).
-- Anyone in the room can read notifications on the TV. By default that includes everything in Home Assistant's Notifications, such as failed sign-ins.
+- Anyone in the room can read notifications on the TV. By default that includes Home Assistant's own Notifications.
 
 ## What it adds to your system
 
 - **Home Assistant:** a device called HA2ATV virtual doorbell with a camera, a doorbell event, a notify entity and a **Send a test notification** button, plus a settings page.
 - **HomeKit Bridge:** one entry that offers that camera, and nothing else, to Apple Home on port 21100 or the next free port.
 - **Apple Home:** a doorbell camera called HA2ATV virtual doorbell.
-- **Storage:** Home Assistant's private `.storage` folder holds the latest notification picture, a short video of it for the camera's live view, notifications still waiting to be shown and the category switches.
+- **Storage:** Home Assistant's private `.storage` folder holds the picture of the notification on screen, a short video of it for the camera's live view, notifications still waiting to be shown and the category switches.
 - **Network:** notifications pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
 
 It uses the HomeKit Bridge and FFmpeg integrations that come with Home Assistant.

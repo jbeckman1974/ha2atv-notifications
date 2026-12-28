@@ -60,7 +60,9 @@ class Categories:
         )
         if old is not None:
             renamed = self._known.pop(old)
-            self._known.setdefault(key, {**renamed, "name": name})
+            # Off wins, or a category kept off the television would come back.
+            on = renamed["on"] and self._known.get(key, renamed)["on"]
+            self._known[key] = {**renamed, "name": name, "on": on}
         known = self._known.get(key)
         if known is None:
             known = self._known[key] = {"name": name, "on": True, "used": today}

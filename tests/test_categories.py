@@ -89,6 +89,13 @@ class CategoriesTest(unittest.TestCase):
         self.assertFalse(self.some.use("Laundry", "id1")[0])
         self.assertEqual(self.names(), ["Laundry"])
 
+    def test_a_category_that_is_off_stays_off_under_a_name_that_is_on(self):
+        self.some.use("Public")
+        self.some.use("Private", "id1")
+        self.some.switch("Private", False)
+        self.assertFalse(self.some.use("Public", "id1")[0])
+        self.assertEqual(self.names(), ["Public"])
+
     def test_they_survive_a_restart(self):
         self.some.use("Laundry")
         self.some.switch("Laundry", False)

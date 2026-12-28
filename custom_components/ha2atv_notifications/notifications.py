@@ -5,32 +5,53 @@ from collections.abc import Callable
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.homekit.const import DOMAIN as HOMEKIT_DOMAIN
+from homeassistant.components.http.ban import (
+    NOTIFICATION_ID_BAN,
+    NOTIFICATION_ID_LOGIN,
+)
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.uuid import random_uuid_hex
 
 from .alert_queue import Alert
-from .const import DOMAIN
-from .plain_text import Repeats, plain_text
+from .const import DOMAIN, MAX_COPIES, MAX_COPY_LENGTH, MAX_TITLE_LENGTH
+from .plain_text import Repeats, plain_text, without_links
 
 _OWN_COPY = f"{DOMAIN}-"
 # The two actions that add to the list. Other messages never reach it.
 _ACTIONS = {("persistent_notification", "create"), ("notify", "persistent_notification")}
 _REMEMBERED_CALLS = 20
+# Anyone who can reach Home Assistant can cause these, without an account.
+_SIGN_INS = {NOTIFICATION_ID_BAN, NOTIFICATION_ID_LOGIN}
+_COPIES: HassKey[deque[str]] = HassKey(f"{DOMAIN}.copies")
 
 
 @callback
 def async_keep_copy(hass: HomeAssistant, message: str, title: str) -> None:
-    """Add a copy of an alert, marked so that it is not shown a second time."""
+    """Add a copy of an alert, marked so that it is not shown a second time.
+
+    Only the newest copies stay, so a fault cannot fill Notifications.
+    """
+    key = f"{_OWN_COPY}{random_uuid_hex()}"
+    copies = hass.data.setdefault(_COPIES, deque())
+    copies.append(key)
+    while len(copies) > MAX_COPIES:
+        persistent_notification.async_dismiss(hass, copies.popleft())
     persistent_notification.async_create(
-        hass, message, title, f"{_OWN_COPY}{random_uuid_hex()}"
+        hass,
+        without_links(message[:MAX_COPY_LENGTH]),
+        without_links(title[:MAX_TITLE_LENGTH]),
+        key,
     )
 
 
 @callback
 def async_follow_notifications(
-    hass: HomeAssistant, show: Callable[[Alert, Context | None], None]
+    hass: HomeAssistant,
+    show: Callable[[Alert, Context | None], None],
+    show_sign_ins: Callable[[], bool],
 ) -> CALLBACK_TYPE:
     """Call `show` for each new notification; return a function that stops it."""
     repeats = Repeats()
@@ -58,6 +79,8 @@ def async_follow_notifications(
             return
         for key, notification in notifications.items():
             if key.startswith(_OWN_COPY) or _is_pairing_code(hass, key):
+                continue
+            if key in _SIGN_INS and not show_sign_ins():
                 continue
             message = str(notification["message"])
             title = str(notification["title"] or "")
