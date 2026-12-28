@@ -86,7 +86,9 @@ class RenderTest(unittest.TestCase):
     def draw(self, *alerts):
         data, count = render.draw_alerts(list(alerts))
         with Image.open(BytesIO(data)) as image:
-            self.assertEqual((image.format, image.size), ("JPEG", (1280, 720)))
+            self.assertEqual((image.format, image.width), ("JPEG", 1280))
+            self.assertTrue(400 <= image.height <= 720)
+            self.assertEqual(image.height % 2, 0)
         return count
 
     def test_odd_messages_still_draw(self):
@@ -110,14 +112,27 @@ class RenderTest(unittest.TestCase):
         for alerts in (
             [Alert(long, "T", time="23:58")],
             [Alert(long)],
+            [Alert("The washing is done and it is ready for the dryer", time="23:58")],
+            [Alert("Back door is wide open now")] * 2,
+            [Alert("Back door open", time="23:58")] * 2,
             [Alert("Back door is wide open now")] * 3,
             [Alert("Back door open", time="23:58")] * 3,
             [Alert("Door", time="23:58")] * 4,
             [Alert("Back door", "Security", time="23:58")] * 2,
         ):
             with Image.open(BytesIO(render.draw_alerts(alerts)[0])) as image:
-                corner = image.convert("L").crop((render._BADGE_LEFT + 4, 610, 1250, 690))
+                low = image.height
+                area = (render._BADGE_LEFT + 4, low - 110, 1250, low - 30)
+                corner = image.convert("L").crop(area)
                 self.assertLess(corner.getextrema()[1], 110)
+
+    def test_short_alerts_get_a_short_picture(self):
+        heights = []
+        for alerts in ([Alert("Door")], [Alert("Door")] * 2, [Alert("Door")] * 3):
+            with Image.open(BytesIO(render.draw_alerts(alerts)[0])) as image:
+                heights.append(image.height)
+        self.assertLess(heights[0], heights[1])
+        self.assertLess(heights[1], heights[2])
 
     def test_every_look_draws_a_full_picture(self):
         alerts = [Alert("Dryer finished"), Alert("Back door is open")]
@@ -128,7 +143,9 @@ class RenderTest(unittest.TestCase):
                     for some in (alerts, alerts[:1], [Alert("Dryer", time="4:20")]):
                         data, count = render.draw_alerts(some, look)
                         with Image.open(BytesIO(data)) as image:
-                            self.assertEqual(image.size, (1280, 720))
+                            self.assertEqual(image.width, 1280)
+                            self.assertEqual(image.height % 2, 0)
+                            self.assertTrue(400 <= image.height <= 720)
                             corner = image.convert("L").getpixel((5, 5))
                         self.assertEqual(corner > 128, background == "light")
                         self.assertGreaterEqual(count, 1)
@@ -138,7 +155,7 @@ class RenderTest(unittest.TestCase):
             alert = Alert("Water leak", "Kitchen", color=name)
             with Image.open(BytesIO(render.draw_alerts([alert])[0])) as image:
                 left = render._MARGIN + 12
-                column = [image.convert("RGB").getpixel((left, y)) for y in range(720)]
+                column = [image.convert("RGB").getpixel((left, y)) for y in range(image.height)]
             close = [p for p in column if all(abs(a - b) < 6 for a, b in zip(p, color))]
             self.assertGreater(len(close), 80, name)
 

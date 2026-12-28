@@ -12,6 +12,7 @@ from .alert_queue import Alert
 from .mdi import icon_mask
 
 WIDTH, HEIGHT = 1280, 720
+MIN_HEIGHT = 400
 # The smallest size that could be read from the couch in the TV test (line C).
 MIN_SIZE = 72
 MAX_ROWS = 4
@@ -101,7 +102,7 @@ _MARGIN = 64
 _LINE = 1.16
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
-_BADGE_LEFT, _BADGE_TOP = 1072, 590
+_BADGE_LEFT = 1072
 
 
 @lru_cache(maxsize=256)
@@ -236,8 +237,10 @@ def _logo_mask(size: int) -> Image.Image:
         return logo.convert("L").resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _background(look: Look) -> Image.Image:
-    return Image.new("RGB", (WIDTH, HEIGHT), look.background)
+def _background(look: Look, tall: float) -> Image.Image:
+    """Return an empty picture. Apple TV makes its card as tall as the picture."""
+    height = min(HEIGHT, max(MIN_HEIGHT, round(tall / 2) * 2))  # Video needs even sizes.
+    return Image.new("RGB", (WIDTH, height), look.background)
 
 
 def _paste_icon(
@@ -258,26 +261,26 @@ def _paste_icon(
 
 
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
-    image = _background(look)
-    draw = ImageDraw.Draw(image)
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
     # The top row holds the icon, the title and the time, whichever there are.
     head = icon or (round(look.title_size * _LINE) if title or alert.time else 0)
     gap = (36 if icon else 20) if head else 0
-    wide = WIDTH - 2 * _MARGIN
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
     tall = HEIGHT - 2 * 48 - head - gap
-    lines, font = _fit(message, path, wide, tall, largest)
+    # The last line stays clear of the badge Apple may put in the bottom corner.
+    narrow = _BADGE_LEFT - _MARGIN
+    lines, font = _fit(message, path, WIDTH - 2 * _MARGIN, tall, largest)
+    if font.getlength(lines[-1]) > narrow:
+        lines, font = _fit(message, path, narrow, tall, largest)
     block = len(lines) * font.size * _LINE
-    if (HEIGHT + head + gap + block) / 2 > _BADGE_TOP:
-        lines, font = _fit(message, path, _BADGE_LEFT - _MARGIN, tall, largest)
-        block = len(lines) * font.size * _LINE
-    # Keep the top row and the words together, in the middle of the picture.
-    top = round((HEIGHT - head - gap - block) / 2)
+    content = head + gap + block
+    image = _background(look, content + 2 * 60)
+    draw = ImageDraw.Draw(image)
+    top = round((image.height - content) / 2)
     right = WIDTH - _MARGIN
     left = _MARGIN
     if icon:
@@ -317,10 +320,11 @@ def _fit_rows(
 def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     count = len(alerts)
-    # Where the list starts and how tall each row is. Three rows end high enough
-    # for the last time to stay above Apple's badge.
-    first, row = {2: (24, 336), 3: (40, 210), 4: (24, 168)}[count]
-    tile = min(look.icon_size, round(row * 0.66))
+    # Four rows need the whole picture. Fewer leave enough space under the last
+    # time to keep it above Apple's badge.
+    edge = 24 if count == 4 else 56
+    tallest = (HEIGHT - 2 * edge) / count
+    tile = min(look.icon_size, 111 if count == 4 else 140)
     left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
     texts = [
@@ -332,14 +336,16 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     widths = [right - room - left] * count
     if not room:
         widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
-    fitted = _fit_rows(texts, widths, row - 24, look)
+    fitted = _fit_rows(texts, widths, tallest - 24, look)
     if fitted is None:
         return None
     blocks, size = fitted
-    image = _background(look)
+    lines = max(len(block) for block in blocks)
+    row = min(tallest, max(200, lines * size * _LINE + 64))
+    image = _background(look, count * row + 2 * edge)
     draw = ImageDraw.Draw(image)
     for index, lines in enumerate(blocks):
-        top = first + index * row
+        top = edge + index * row
         if index:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
