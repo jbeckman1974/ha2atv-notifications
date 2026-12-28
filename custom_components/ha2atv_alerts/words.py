@@ -2,7 +2,8 @@
 
 WORDS: dict[str, dict[str, str]] = {
     "en": {
-        "heading": "Home Assistant Notification:",
+        "heading": "Notification",
+        "heading_many": "Notifications",
         "new": "New alert",
         "first_title": "TV alerts",
         "first": "Alerts will show here",
@@ -10,7 +11,8 @@ WORDS: dict[str, dict[str, str]] = {
         "test": "Alerts are working",
     },
     "de": {
-        "heading": "Home-Assistant-Benachrichtigung:",
+        "heading": "Benachrichtigung",
+        "heading_many": "Benachrichtigungen",
         "new": "Neue Meldung",
         "first_title": "TV-Meldungen",
         "first": "Hier erscheinen Meldungen",
@@ -18,7 +20,8 @@ WORDS: dict[str, dict[str, str]] = {
         "test": "Meldungen funktionieren",
     },
     "es": {
-        "heading": "Notificación de Home Assistant:",
+        "heading": "Notificación",
+        "heading_many": "Notificaciones",
         "new": "Nuevo aviso",
         "first_title": "Avisos en la TV",
         "first": "Los avisos aparecerán aquí",
@@ -26,7 +29,8 @@ WORDS: dict[str, dict[str, str]] = {
         "test": "Los avisos funcionan",
     },
     "fr": {
-        "heading": "Notification Home Assistant :",
+        "heading": "Notification",
+        "heading_many": "Notifications",
         "new": "Nouvelle alerte",
         "first_title": "Alertes TV",
         "first": "Les alertes s’afficheront ici",
@@ -34,7 +38,8 @@ WORDS: dict[str, dict[str, str]] = {
         "test": "Les alertes fonctionnent",
     },
     "nl": {
-        "heading": "Home Assistant-melding:",
+        "heading": "Melding",
+        "heading_many": "Meldingen",
         "new": "Nieuwe melding",
         "first_title": "Tv-meldingen",
         "first": "Meldingen verschijnen hier",

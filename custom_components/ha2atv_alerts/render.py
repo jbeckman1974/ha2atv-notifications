@@ -40,7 +40,8 @@ class Look:
     icon_size: int = 168
     icon_color: str = "blue"
     fallback: str = "New alert"
-    heading: str = "Home Assistant Notification:"
+    heading: str = "Notification"
+    heading_many: str = "Notifications"
 
 
 TEXT_SIZES: dict[str, dict[str, int]] = {
@@ -78,7 +79,8 @@ def make_look(
     icon_color: str = "blue",
     background: str = "dark",
     fallback: str = "New alert",
-    heading: str = "Home Assistant Notification:",
+    heading: str = "Notification",
+    heading_many: str = "Notifications",
 ) -> Look:
     """Return the look for the chosen options."""
     return Look(
@@ -88,6 +90,7 @@ def make_look(
         icon_color=icon_color,
         fallback=fallback,
         heading=heading,
+        heading_many=heading_many,
     )
 
 
@@ -106,6 +109,7 @@ _MARGIN = 64
 _LINE = 1.16
 _TOP = 80  # The alerts start here, below the heading.
 _HEADING_SIZE = 44
+_HEADING_LOGO = 48
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT, _BADGE_TOP = 1072, 590
@@ -271,15 +275,21 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
-def _draw_heading(draw: ImageDraw.ImageDraw, look: Look) -> None:
+def _draw_heading(image: Image.Image, look: Look, count: int) -> None:
+    """Draw the plain HA2ATV logo and "Notification", or "Notifications"."""
+    top = 50 - _HEADING_LOGO // 2
+    box = (_MARGIN, top, _MARGIN + _HEADING_LOGO, top + _HEADING_LOGO)
+    image.paste(look.title, box, _logo_mask(_HEADING_LOGO))
+    text = look.heading if count == 1 else look.heading_many
     font = _font(_MEDIUM, _HEADING_SIZE)
-    _draw_lines(draw, [look.heading], font, _MARGIN, 50, look.time)
+    left = _MARGIN + _HEADING_LOGO + 16
+    _draw_lines(ImageDraw.Draw(image), [text], font, left, 50, look.time)
 
 
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_heading(draw, look)
+    _draw_heading(image, look, 1)
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
@@ -352,7 +362,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
         return None
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_heading(draw, look)
+    _draw_heading(image, look, count)
     for index, lines in enumerate(blocks):
         top = _TOP + index * row
         if index:
