@@ -22,7 +22,7 @@ Home Assistant doesn't need the Apple TV integration.
 
 The buttons in this guide open the right page in your own Home Assistant. They use my.home-assistant.io, Home Assistant's own link service. Nothing is added until you confirm it in Home Assistant.
 
-This button opens the Marketplace in your Home Assistant and offers to add HA2ATV Alerts from this GitHub page. Select **Install** there, and restart Home Assistant if it asks.
+This button opens the Marketplace in your Home Assistant and offers to add HA2ATV Alerts from this GitHub page. The first time, Home Assistant asks you to accept a warning about Marketplace items. Select **Install** there, and restart Home Assistant if it asks.
 
 <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-alerts&amp;category=integration"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/open-marketplace-dark.svg"><img src="docs/images/open-marketplace-light.svg" height="58" alt="Open the Marketplace, my.home-assistant.io"></picture></a>
 
