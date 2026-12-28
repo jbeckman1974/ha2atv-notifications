@@ -1,6 +1,7 @@
 """The camera whose picture is the current alert."""
 
 from homeassistant.components.camera import Camera
+from homeassistant.components.stream import Stream
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -45,3 +46,10 @@ class AlertCamera(AlertsEntity, Camera):
     async def stream_source(self) -> str:
         """Return the video HomeKit plays when the camera is opened."""
         return self.screen.stream_source
+
+    async def async_create_stream(self) -> Stream | None:
+        """Offer no live video outside HomeKit, so apps show the picture instead.
+
+        The source above carries options that only HomeKit's player understands.
+        """
+        return None
