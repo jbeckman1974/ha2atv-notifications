@@ -39,6 +39,9 @@ MAX_WAITING: Final = 20
 MAX_MESSAGE_LENGTH: Final = 2000  # More than fits on screen.
 MAX_TITLE_LENGTH: Final = 200
 MAX_COPIES: Final = 100
+# Fired for each notification, for Activity.
+EVENT_SHOWN: Final = f"{DOMAIN}_shown"
+MAX_ACTIVITY_LENGTH: Final = 255
 MAX_COPY_LENGTH: Final = 10000
 # About as much as fits on the two lines the note may use.
 MAX_DOOR_NOTE_LENGTH: Final = 80

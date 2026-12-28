@@ -8,7 +8,10 @@ from homeassistant.components.event import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .alert_queue import Alert
+from .const import EVENT_SHOWN, MAX_ACTIVITY_LENGTH
 from .entity import AlertsEntity, add_for_each_doorbell
+from .plain_text import one_line
 from .screen import AlertsConfigEntry, Doorbell
 
 
@@ -42,6 +45,18 @@ class AlertDoorbell(AlertsEntity, EventEntity):
         self.doorbell.on_ring = None
 
     @callback
-    def _async_ring(self) -> None:
+    def _async_ring(self, alerts: list[Alert]) -> None:
         self._trigger_event(DoorbellEventType.RING)
         self.async_write_ha_state()
+        for alert in alerts:
+            text = one_line(alert.title, alert.message, MAX_ACTIVITY_LENGTH)
+            self.hass.bus.async_fire(
+                EVENT_SHOWN,
+                {
+                    # Lists it on the page of the device and of the entity too.
+                    "device_id": self.device_entry.id if self.device_entry else None,
+                    "entity_id": self.entity_id,
+                    "name": self.doorbell.name,
+                    "text": text,
+                },
+            )

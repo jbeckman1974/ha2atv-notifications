@@ -58,6 +58,19 @@ class WithoutLinksTest(unittest.TestCase):
         self.assertEqual(plain_text.without_links("The washer is done"), "The washer is done")
 
 
+class OneLineTest(unittest.TestCase):
+    """Check the line for Activity."""
+
+    def test_title_and_message_share_a_line(self) -> None:
+        """Without a title, only the message is there."""
+        self.assertEqual(plain_text.one_line("Bedtime", "15 minutes\nto go", 255), "Bedtime: 15 minutes to go")
+        self.assertEqual(plain_text.one_line(None, "Washer done", 255), "Washer done")
+
+    def test_long_text_is_cut(self) -> None:
+        """Activity needs only the start."""
+        self.assertEqual(len(plain_text.one_line("A", "b" * 999, 255)), 255)
+
+
 class SignInLimitTest(unittest.TestCase):
     """Check how often failed sign-ins show."""
 

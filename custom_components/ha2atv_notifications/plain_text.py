@@ -52,6 +52,12 @@ def without_links(text: str) -> str:
     return re.sub(r"([\]<])", "\\1\u200b", text)
 
 
+def one_line(title: str | None, message: str, longest: int) -> str:
+    """Return a title and a message as one short line."""
+    text = " ".join(": ".join(part for part in (title, message) if part).split())
+    return text if len(text) <= longest else text[: longest - 1].rstrip() + "…"
+
+
 class SignInLimit:
     """Lets each kind of failed sign-in warning show once in ten minutes.
 

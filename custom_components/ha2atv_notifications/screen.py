@@ -109,7 +109,7 @@ class Doorbell:
         self.image: bytes | None = None
         self._first: Alert | None = None
         self.on_picture: CALLBACK_TYPE | None = None
-        self.on_ring: CALLBACK_TYPE | None = None
+        self.on_ring: Callable[[list[Alert]], None] | None = None
         folder = storage_folder(hass, self.tv_id)
         self._picture = folder / "alert.jpg"
         self._clip = folder / "alert.mp4"
@@ -197,7 +197,7 @@ class Doorbell:
         if self.on_picture:
             self.on_picture()
         if self.on_ring:
-            self.on_ring()
+            self.on_ring(alerts[:shown])
         return shown
 
     async def _async_draw(

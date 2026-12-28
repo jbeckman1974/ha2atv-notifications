@@ -159,6 +159,7 @@ To hide HA2ATV virtual doorbell in the Home app, touch and hold it, then tap **R
 - **Home Assistant:** a device called HA2ATV virtual doorbell with a camera, a doorbell event, a notify entity and a **Send a test notification** button, plus a settings page.
 - **HomeKit Bridge:** one entry that offers that camera, and nothing else, to Apple Home on port 21100 or the next free port.
 - **Apple Home:** a doorbell camera called HA2ATV virtual doorbell.
+- **Activity:** each notification sent to Apple TV is listed in Home Assistant's Activity with its text, the time and which virtual doorbell showed it. Entries are kept as long as the rest of your history, 10 days by default. Anyone who can open Activity can read them.
 - **Storage:** Home Assistant's private `.storage` folder holds the picture of the notification on screen, a short video of it for the camera's live view, notifications still waiting to be shown and the category switches.
 - **Network:** notifications pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
 
