@@ -4,10 +4,10 @@
   "codeowners": ["@rkvlau"],
   "config_flow": true,
   "dependencies": ["ffmpeg", "frontend", "homekit", "http", "panel_custom", "persistent_notification", "websocket_api"],
-  "documentation": "https://github.com/rkvlau/ha2atv-alerts",
+  "documentation": "https://github.com/nomi-digital/ha2atv-alerts",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/rkvlau/ha2atv-alerts/issues",
+  "issue_tracker": "https://github.com/nomi-digital/ha2atv-alerts/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.1.0"
