@@ -13,7 +13,13 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.selector import BooleanSelector
 
-from .const import CONF_ADD_TO_HOME, CONF_KEEP_COPY, DOMAIN
+from .const import (
+    CONF_ADD_TO_HOME,
+    CONF_KEEP_COPY,
+    CONF_LARGE_TEXT,
+    CONF_LIGHT,
+    DOMAIN,
+)
 
 
 class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -49,18 +55,25 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class AlertsOptionsFlow(OptionsFlowWithReload):
-    """Changes whether a copy of each alert is kept."""
+    """Changes how alerts look and whether a copy is kept."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the one option."""
+        """Show the options."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        keep = self.config_entry.options.get(CONF_KEEP_COPY, True)
+        now = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=probatio.Schema(
-                {probatio.Required(CONF_KEEP_COPY, default=keep): BooleanSelector()}
+                {
+                    probatio.Required(key, default=now.get(key, usual)): BooleanSelector()
+                    for key, usual in (
+                        (CONF_LARGE_TEXT, False),
+                        (CONF_LIGHT, False),
+                        (CONF_KEEP_COPY, True),
+                    )
+                }
             ),
         )

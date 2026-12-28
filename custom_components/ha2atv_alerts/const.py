@@ -6,6 +6,8 @@ DOMAIN: Final = "ha2atv_alerts"
 
 CONF_ADD_TO_HOME: Final = "add_to_home"
 CONF_KEEP_COPY: Final = "keep_copy"
+CONF_LARGE_TEXT: Final = "large_text"
+CONF_LIGHT: Final = "light"
 CONF_HOMEKIT_ENTRY_ID: Final = "homekit_entry_id"
 
 # Apple TV showed the pop-up for 32 seconds when timed on tvOS 27.3. A second ring

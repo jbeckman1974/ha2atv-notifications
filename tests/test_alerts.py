@@ -112,6 +112,16 @@ class RenderTest(unittest.TestCase):
                 corner = image.convert("L").crop((render._BADGE_LEFT + 4, 610, 1250, 690))
                 self.assertLess(corner.getextrema()[1], 110)
 
+    def test_every_look_draws_a_full_picture(self):
+        alerts = [Alert("Dryer finished"), Alert("Back door is open")]
+        for large in (False, True):
+            for light in (False, True):
+                data, count = render.draw_alerts(alerts, large=large, light=light)
+                with Image.open(BytesIO(data)) as image:
+                    self.assertEqual(image.size, (1280, 720))
+                    self.assertEqual(image.convert("L").getpixel((5, 5)) > 128, light)
+                self.assertGreaterEqual(count, 1)
+
     def test_emoji_are_left_out_and_accents_kept(self):
         self.assertEqual(render.clean("Wäsche 🧺 fertig"), "Wäsche fertig")
 

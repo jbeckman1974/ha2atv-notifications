@@ -1,7 +1,7 @@
 {
   "domain": "ha2atv_alerts",
   "name": "HA2ATV Alerts",
-  "codeowners": [],
+  "codeowners": ["@rkvlau"],
   "config_flow": true,
   "dependencies": ["ffmpeg", "frontend", "homekit", "persistent_notification"],
   "documentation": "https://github.com/rkvlau/ha2atv-alerts",

@@ -1,5 +1,6 @@
 """Draws alerts as a picture, in the manner of an Apple notification."""
 
+from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
@@ -13,20 +14,44 @@ from .mdi import icon_mask
 WIDTH, HEIGHT = 1280, 720
 # The smallest size that could be read from the couch in the TV test (line C).
 MIN_SIZE = 72
-PLAIN_SIZE = 100
-TITLE_SIZE = 84
-MESSAGE_SIZE = 84
-ROW_SIZE = 76
 MAX_ROWS = 4
 
 _HERE = Path(__file__).parent
 _SEMIBOLD = str(_HERE / "fonts" / "InterDisplay-SemiBold.otf")
 _MEDIUM = str(_HERE / "fonts" / "InterDisplay-Medium.otf")
 
-_TOP, _BOTTOM = (58, 58, 62), (30, 30, 33)
-_ROW = (74, 74, 79)
+type Color = tuple[int, int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class Look:
+    """The colors and largest text sizes of the picture."""
+
+    top: Color = (58, 58, 62)
+    bottom: Color = (30, 30, 33)
+    title: Color = (255, 255, 255)
+    message: Color = (229, 229, 234)
+    line: Color = (92, 92, 98)
+    plain_size: int = 100
+    title_size: int = 84
+    message_size: int = 84
+    row_size: int = 76
+
+    @classmethod
+    def of(cls, large: bool = False, light: bool = False) -> Look:
+        """Return the look for the chosen options."""
+        sizes = {"plain_size": 128, "title_size": 104, "message_size": 104, "row_size": 88}
+        colors = {
+            "top": (250, 250, 252),
+            "bottom": (229, 229, 234),
+            "title": (0, 0, 0),
+            "message": (44, 44, 46),
+            "line": (190, 190, 196),
+        }
+        return cls(**(sizes if large else {}), **(colors if light else {}))
+
+
 _WHITE = (255, 255, 255)
-_SOFT = (229, 229, 234)
 _BLUE = (27, 185, 243)
 _MARGIN = 64
 _LINE = 1.16
@@ -144,13 +169,13 @@ def _app_icon(size: int) -> Image.Image:
         return icon.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _background() -> Image.Image:
+def _background(look: Look) -> Image.Image:
     column = Image.new("RGB", (1, HEIGHT))
     for y in range(HEIGHT):
         part = y / (HEIGHT - 1)
         column.putpixel(
             (0, y),
-            tuple(round(a + (b - a) * part) for a, b in zip(_TOP, _BOTTOM, strict=True)),
+            tuple(round(a + (b - a) * part) for a, b in zip(look.top, look.bottom, strict=True)),
         )
     return column.resize((WIDTH, HEIGHT))
 
@@ -169,14 +194,16 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
-def _draw_one(alert: Alert) -> Image.Image:
-    image = _background()
+def _draw_one(alert: Alert, look: Look) -> Image.Image:
+    image = _background(look)
     draw = ImageDraw.Draw(image)
     size, gap = 128, 36
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or "New alert"
     wide = WIDTH - 2 * _MARGIN
-    path, largest = (_MEDIUM, MESSAGE_SIZE) if title else (_SEMIBOLD, PLAIN_SIZE)
+    path, largest = (
+        (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
+    )
     tall = HEIGHT - 2 * 48 - size - gap
     lines, font = _fit(message, path, wide, tall, largest)
     block = len(lines) * font.size * _LINE
@@ -188,44 +215,49 @@ def _draw_one(alert: Alert) -> Image.Image:
     _paste_icon(image, alert.icon, _MARGIN, top, size)
     if title:
         left = _MARGIN + size + 32
-        heading, bold = _fit(title, _SEMIBOLD, WIDTH - _MARGIN - left, size, TITLE_SIZE)
-        _draw_lines(draw, heading, bold, left, top + size / 2, _WHITE)
+        wide = WIDTH - _MARGIN - left
+        heading, bold = _fit(title, _SEMIBOLD, wide, size, look.title_size)
+        _draw_lines(draw, heading, bold, left, top + size / 2, look.title)
     middle = top + size + gap + block / 2
-    _draw_lines(draw, lines, font, _MARGIN, middle, _SOFT if title else _WHITE)
+    fill = look.message if title else look.title
+    _draw_lines(draw, lines, font, _MARGIN, middle, fill)
     return image
 
 
-def _draw_rows(alerts: list[Alert]) -> Image.Image | None:
-    """Draw several alerts as stacked cards, or return None if they do not fit."""
-    edge, gap, pad = 28, 18, 32
+def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
+    """Draw several alerts as a list, or return None if they do not fit."""
+    edge = 24
     count = len(alerts)
-    row = (HEIGHT - 2 * edge - gap * (count - 1)) // count
-    tile = min(row - 40, 112)
-    left = edge + pad + tile + 32
-    widths = [WIDTH - edge - pad - left] * (count - 1) + [_BADGE_LEFT - left]
+    row = (HEIGHT - 2 * edge) / count
+    tile = 112
+    left = _MARGIN + tile + 32
+    widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
     texts = [
         (clean(a.title or "").replace("\n", " "), clean(a.message) or "New alert")
         for a in alerts
     ]
-    for size in range(ROW_SIZE, MIN_SIZE - 1, -4):
+    for size in range(look.row_size, MIN_SIZE - 1, -4):
         bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
         blocks = []
         for (title, message), wide in zip(texts, widths, strict=True):
-            lines = [(line, bold, _WHITE) for line in _wrap(title, bold, wide)]
-            body = (medium, _SOFT) if title else (bold, _WHITE)
+            lines = [(line, bold, look.title) for line in _wrap(title, bold, wide)]
+            body = (medium, look.message) if title else (bold, look.title)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]
             blocks.append(lines)
         if all(len(lines) * size * _LINE <= row - 16 for lines in blocks):
             break
     else:
         return None
-    image = _background()
+    image = _background(look)
     draw = ImageDraw.Draw(image)
-    card = Image.new("RGB", (WIDTH - 2 * edge, row), _ROW)
     for index, lines in enumerate(blocks):
-        top = edge + index * (row + gap)
-        image.paste(card, (edge, top), _rounded(card.size, 36))
-        _paste_icon(image, alerts[index].icon, edge + pad, top + (row - tile) // 2, tile)
+        top = edge + index * row
+        if index:
+            # The line starts under the words, as it does in Apple's own lists.
+            draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
+        _paste_icon(
+            image, alerts[index].icon, _MARGIN, round(top + (row - tile) / 2), tile
+        )
         y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
         for line, font, fill in lines:
             _draw_lines(draw, [line], font, left, y, fill)
@@ -233,13 +265,16 @@ def _draw_rows(alerts: list[Alert]) -> Image.Image | None:
     return image
 
 
-def draw_alerts(alerts: list[Alert]) -> tuple[bytes, int]:
+def draw_alerts(
+    alerts: list[Alert], *, large: bool = False, light: bool = False
+) -> tuple[bytes, int]:
     """Draw as many alerts as fit; return the JPEG and how many are in it."""
+    look = Look.of(large, light)
     for count in range(min(len(alerts), MAX_ROWS), 1, -1):
-        if (image := _draw_rows(alerts[:count])) is not None:
+        if (image := _draw_rows(alerts[:count], look)) is not None:
             break
     else:
-        count, image = 1, _draw_one(alerts[0])
+        count, image = 1, _draw_one(alerts[0], look)
     out = BytesIO()
     image.save(out, "JPEG", quality=92, subsampling=0)
     return out.getvalue(), count

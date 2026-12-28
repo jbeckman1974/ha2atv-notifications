@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from functools import partial
 import logging
 from pathlib import Path
 import shlex
@@ -15,7 +16,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 
 from .alert_queue import Alert, AlertQueue
-from .const import CLIP_TIMEOUT_SECONDS, CONF_KEEP_COPY, DOMAIN, POPUP_SECONDS
+from .const import (
+    CLIP_TIMEOUT_SECONDS,
+    CONF_KEEP_COPY,
+    CONF_LARGE_TEXT,
+    CONF_LIGHT,
+    DOMAIN,
+    POPUP_SECONDS,
+)
 from .render import draw_alerts
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,7 +121,14 @@ class AlertScreen:
         return shown
 
     async def _async_draw(self, alerts: list[Alert]) -> int:
-        image, shown = await self.hass.async_add_executor_job(draw_alerts, alerts)
+        options = self.entry.options
+        draw = partial(
+            draw_alerts,
+            alerts,
+            large=options.get(CONF_LARGE_TEXT, False),
+            light=options.get(CONF_LIGHT, False),
+        )
+        image, shown = await self.hass.async_add_executor_job(draw)
         await self.hass.async_add_executor_job(_replace, self._picture, image)
         self.image = image
         self._has_clip = await self._async_make_clip()

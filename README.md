@@ -1,0 +1,110 @@
+# HA2ATV Alerts
+
+Home Assistant messages on Apple TV, over whatever is playing.
+
+![Six example alerts, including a laundry alert and a list of three](docs/images/alerts.png)
+
+HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When an automation sends a message, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
+
+## What you need
+
+- Home Assistant 2026.12 or later
+- An Apple TV signed in to your Apple Home, set up as a home hub
+- An iPhone or iPad on the same network as Home Assistant
+
+## Install
+
+1. In HACS, open the menu and select **Custom repositories**.
+2. Add `https://github.com/rkvlau/ha2atv-alerts` with the type **Integration**.
+3. Download **HA2ATV Alerts**, then restart Home Assistant.
+
+To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_components` folder of your Home Assistant configuration, then restart.
+
+## Set up
+
+1. In Home Assistant, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Alerts**.
+2. Select **Submit**.
+3. Open **Notifications** in Home Assistant. A HomeKit Pairing notification shows a QR code.
+4. In the Home app on your iPhone, tap **+ > Add Accessory** and scan the code.
+5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
+
+Your iPhone also gets a doorbell notification for each alert. To stop those, open the camera's settings in the Home app and turn off its notifications.
+
+## Send an alert
+
+Use the action **Show an alert on Apple TV**:
+
+```yaml
+action: ha2atv_alerts.send
+data:
+  title: Laundry
+  message: The washing is done
+  icon: mdi:washing-machine
+```
+
+`title` and `icon` are optional. The standard `notify.send_message` action also works, with a title and a message.
+
+### Send only while the TV is playing
+
+Replace the two entity names with your own.
+
+```yaml
+alias: Washing done on Apple TV
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.washing_machine
+    from: "on"
+    to: "off"
+conditions:
+  - condition: state
+    entity_id: media_player.living_room
+    state: playing
+actions:
+  - action: ha2atv_alerts.send
+    data:
+      title: Laundry
+      message: The washing is done
+      icon: mdi:washing-machine
+```
+
+## Options
+
+Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**.
+
+- **Large text**
+- **Light background**
+- **Keep a copy of each alert in Home Assistant**: copies stay in Notifications until dismissed
+
+## Good to know
+
+- **"Someone is at the door"** appears under every alert. Apple TV writes that line for all doorbells, and it can't be changed.
+- **Alerts sent close together** wait until the first has left the screen, then appear as a list of up to four.
+- **Long messages** are cut off after about five lines. The kept copy has the full text.
+- **Emoji** are left out of the picture.
+- **Every Apple TV in the home** can show the alerts. Choose which ones in the notification settings on each Apple TV.
+- **HomePods** set to announce doorbells may chime.
+
+## If nothing appears
+
+1. Open the camera in the Home app. If it shows no picture, check that Home Assistant is running and on the same network.
+2. Check that notifications are on for the camera on Apple TV.
+3. Send another alert after a minute. A new alert waits while another is on screen.
+
+## Remove
+
+Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it added to HomeKit Bridge and the stored picture go with it. Then remove the camera in the Home app.
+
+## Privacy
+
+Messages stay on your network, between Home Assistant and Apple Home. The latest picture is stored in Home Assistant's private `.storage` folder.
+
+## HA2ATV
+
+[HA2ATV](https://theatrium.info) puts your Home Assistant dashboards on Apple TV. Kept alerts appear in its notification list.
+
+## Credits
+
+- Text: [Inter](https://rsms.me/inter/), SIL Open Font License
+- Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/), Apache License 2.0
+
+HA2ATV Alerts is an independent project, not affiliated with or certified by Apple or the Open Home Foundation. MIT licensed.

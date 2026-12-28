@@ -18,11 +18,13 @@ SAMPLES = {
     "accents": [Alert("Wäsche fertig. Il a gelé cette nuit à −3 °C 🧺", "Énergie")],
 }
 out = Path(sys.argv[1])
+look = {"large": "large" in sys.argv, "light": "light" in sys.argv}
+name_end = "".join("-" + key for key, on in look.items() if on)
 sheet = Image.new("RGB", (3 * 660 + 20, 2 * 380 + 20), "#777")
 for index, (name, alerts) in enumerate(SAMPLES.items()):
-    data, count = render.draw_alerts(alerts)
-    assert count == len(alerts), name
-    (out / f"{name}.jpg").write_bytes(data)
+    data, count = render.draw_alerts(alerts, **look)
+    assert count == len(alerts) or look["large"], name
+    (out / f"{name}{name_end}.jpg").write_bytes(data)
     small = Image.open(BytesIO(data)).resize((640, 360), Image.Resampling.LANCZOS)
     sheet.paste(small, (20 + index % 3 * 660, 20 + index // 3 * 380))
-sheet.save(out / "all.png")
+sheet.save(out / f"all{name_end}.png")
