@@ -141,3 +141,5 @@ An alert leaves the screen after about 30 seconds. The [HA2ATV](https://ha2atv.i
 - Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/), Apache License 2.0
 
 HA2ATV Alerts is an independent project, not affiliated with or certified by Apple or the Open Home Foundation. MIT licensed.
+
+Apple, Apple TV, HomeKit, HomePod, iPhone and iPad are trademarks of Apple Inc.
