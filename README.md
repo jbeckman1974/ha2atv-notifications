@@ -2,7 +2,7 @@
 
 Home Assistant messages as tvOS notifications
 
-HA2ATV Notifications is a free custom integration for Home Assistant. Notifications from Home Assistant and your automations appear on Apple TV for about 30 seconds, over whatever you are watching.
+Apple TV can show a notification when a doorbell rings. This free custom integration adds a customizable "virtual doorbell" that rings for your Home Assistant messages and shows them over whatever you are watching.
 
 **Setup guide with pictures: [ha2atv.info/notifications](https://ha2atv.info/notifications/)**
 
@@ -16,7 +16,7 @@ Version 0.1.0 · [MIT License](LICENSE) · Home Assistant 2026.12 or later · Ma
 
 Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home.
 
-The HA2ATV virtual doorbell opens it up to Home Assistant's [built-in notifications](https://www.home-assistant.io/integrations/persistent_notification/) and your automations. It rings for each message and shows the message as its camera picture.
+The HA2ATV virtual doorbell opens this feature up to Home Assistant's [built-in notifications](https://www.home-assistant.io/integrations/persistent_notification/) and your automations. It rings for each message and shows the message as its camera picture.
 
 <img src="docs/images/doorbell.webp" width="560" alt="Before: the standard tvOS doorbell notification, showing a delivery person carrying packages. After, overlapping it: a notification with two Home Assistant messages, Washer is done and Sensor battery low">
 
