@@ -307,12 +307,13 @@ def _add_note(image: Image.Image, lines: list[str], look: Look) -> Image.Image:
     draw.rectangle((_MARGIN, top - 1, WIDTH, top + 1), fill=look.line)
     font = _font(_MEDIUM, _NOTE_SIZE)
     middle = top + tall / 2
-    _draw_lines(draw, lines, font, _NOTE_LEFT, middle, look.time)
+    # Apple TV darkens the bottom of the picture, so this needs the strongest color.
+    _draw_lines(draw, lines, font, _NOTE_LEFT, middle, look.title)
     if (mark := icon_mask(_NOTE, _NOTE_ICON)) is not None:
         first = middle - (len(lines) - 1) * _NOTE_SIZE * _LINE / 2
         up = round(first - _NOTE_ICON / 2)
         box = (_MARGIN, up, _MARGIN + _NOTE_ICON, up + _NOTE_ICON)
-        whole.paste(look.time, box, mark)
+        whole.paste(look.title, box, mark)
     return whole
 
 
