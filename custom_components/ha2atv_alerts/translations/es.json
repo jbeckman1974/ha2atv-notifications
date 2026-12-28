@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mostrar avisos en el Apple TV",
-        "description": "HA2ATV Alerts añade un timbre a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nEl Apple TV añade a cada aviso que hay alguien en la puerta. Puedes ignorar esa línea.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone.",
+        "description": "HA2ATV Alerts añade un timbre a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nEl Apple TV añade a cada aviso que hay alguien en la puerta. Puedes ignorar esa línea.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone.\n\n[Tus paneles en el Apple TV, con HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Añadir el timbre a Apple Home",
           "keep_copy": "Guardar una copia de cada aviso en Home Assistant"

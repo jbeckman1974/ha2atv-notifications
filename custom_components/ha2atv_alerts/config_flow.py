@@ -7,7 +7,7 @@ import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.selector import BooleanSelector
 
-from .const import CONF_ADD_TO_HOME, CONF_KEEP_COPY, DOMAIN
+from .const import CONF_ADD_TO_HOME, CONF_KEEP_COPY, DOMAIN, HA2ATV_URL
 
 
 class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -27,6 +27,7 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         return self.async_show_form(
             step_id="user",
+            description_placeholders={"ha2atv_url": HA2ATV_URL},
             data_schema=probatio.Schema(
                 {
                     probatio.Required(CONF_ADD_TO_HOME, default=True): BooleanSelector(),

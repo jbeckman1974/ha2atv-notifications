@@ -106,7 +106,7 @@ Messages stay on your network, between Home Assistant and Apple Home. The latest
 
 ## HA2ATV
 
-[HA2ATV](https://theatrium.info) puts your Home Assistant dashboards on Apple TV. Kept alerts appear in its notification list.
+[HA2ATV](https://ha2atv.info) puts your Home Assistant dashboards on Apple TV. Kept alerts appear in its notification list.
 
 ## Credits
 
