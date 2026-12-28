@@ -93,7 +93,9 @@ Go to **Settings > Devices & services > Add integration** and choose **HA2ATV No
 
 Optional. Notifications can also appear on iPhone, iPad and Mac, and each device has its own setting.
 
-In the Home app, tap the More button, then **Home Settings > Cameras & Doorbells > HA2ATV virtual doorbell**, and turn off notifications. Keep the virtual doorbell in the home, because Apple TV needs it there.
+In the Home app, tap the More button, then **Home Settings > Cameras & Doorbells > HA2ATV virtual doorbell**, and turn off notifications. Repeat for each Apple TV you added.
+
+To hide the doorbell in the Home app, touch and hold it, then tap **Remove from Home View**. Notifications still appear on Apple TV. Keep the accessory itself, because Apple TV needs it.
 
 ## Notifications from automations
 
