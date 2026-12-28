@@ -11,7 +11,7 @@ class PlainTextTest(unittest.TestCase):
 
     def test_formatting(self):
         for markdown, text in {
-            "The washing is done": "The washing is done",
+            "The washer is done": "The washer is done",
             "Login attempt from [192.168.0.9](/config/logs)": "Login attempt from 192.168.0.9",
             "The **backup** finished. [Show backups](/config/backup)": "The backup finished.",
             "It failed.\n\n[Logs](/a) [Help](/b).": "It failed.",

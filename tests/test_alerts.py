@@ -137,7 +137,7 @@ class RenderTest(unittest.TestCase):
         for alerts in (
             [Alert(long, "T", time="23:58")],
             [Alert(long)],
-            [Alert("The washing is done and it is ready for the dryer", time="23:58")],
+            [Alert("The washer is done and it is ready for the dryer", time="23:58")],
             [Alert("Back door is wide open now")] * 2,
             [Alert("Back door open", time="23:58")] * 2,
             [Alert("Back door is wide open now")] * 3,

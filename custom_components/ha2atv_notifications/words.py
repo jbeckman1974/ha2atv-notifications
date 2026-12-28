@@ -8,10 +8,10 @@ WORDS: dict[str, dict[str, str]] = {
         "test_title": "Test notification",
         "test": "Notifications are working",
         "laundry": "Laundry",
-        "washing": "The washing is done",
+        "washing": "The washer is done",
         "battery": "Sensor battery low",
         "dryer": "Dryer finished",
-        "bins": "Bins go out tonight",
+        "bins": "Take out the trash",
     },
     "de": {
         "new": "Neue Benachrichtigung",

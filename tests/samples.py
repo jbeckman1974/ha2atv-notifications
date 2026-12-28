@@ -9,13 +9,13 @@ from support import Alert, render
 from PIL import Image
 
 SAMPLES = {
-    "plain": [Alert("Washing is done", icon="mdi:washing-machine")],
-    "title": [Alert("The washing is done and ready for the dryer", "Laundry", "mdi:tumble-dryer")],
+    "plain": [Alert("Washer is done", icon="mdi:washing-machine")],
+    "title": [Alert("The washer is done and ready for the dryer", "Laundry", "mdi:tumble-dryer")],
     "two": [Alert("Dryer finished", icon="mdi:tumble-dryer"), Alert("Sensor battery low", "Hallway", "mdi:battery-alert")],
-    "three": [Alert("Dryer finished", icon="mdi:tumble-dryer"), Alert("Sensor battery low", icon="mdi:battery-alert"), Alert("Bins go out tonight", icon="mdi:trash-can")],
-    "long": [Alert("Rain is forecast this afternoon, so the garden was not watered this "
+    "three": [Alert("Dryer finished", icon="mdi:tumble-dryer"), Alert("Sensor battery low", icon="mdi:battery-alert"), Alert("Take out the trash", icon="mdi:trash-can")],
+    "long": [Alert("Rain is forecast this afternoon, so the lawn was not watered this "
                    "morning. The next watering is tomorrow at six unless you start it "
-                   "from the app", "Garden", "mdi:sprinkler")],
+                   "from the app", "Yard", "mdi:sprinkler")],
     "accents": [Alert("Wäsche fertig. Il a gelé cette nuit à −3 °C 🧺", "Énergie")],
 }
 COLORS = {"plain": ["green"], "title": ["purple"], "two": ["green", "red"],

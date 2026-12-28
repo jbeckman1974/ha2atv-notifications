@@ -10,15 +10,20 @@ Version 0.1.0 · [MIT License](LICENSE) · Home Assistant 2026.12 or later · Ma
 
 ![Apple TV 4K and its remote with two TV screens: a film with a list of three notifications in the corner, and behind it the tvOS Home Screen with a laundry notification](docs/images/tv.webp)
 
-![Three notifications as HA2ATV Notifications draws them: one about laundry with a title and icon, a list of three, and one about the garden with five lines of text](docs/images/notification-styles.png)
+![Three notifications as HA2ATV Notifications draws them: one about laundry with a title and icon, a list of three, and one about the yard with five lines of text](docs/images/notification-styles.png)
 
 ## How it works
 
-Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home. This underused feature works only with doorbell cameras.
+Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home.
 
 The HA2ATV virtual doorbell opens it up to Home Assistant's [built-in notifications](https://www.home-assistant.io/integrations/persistent_notification/) and your automations. It rings for each message and shows the message as its camera picture.
 
-Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) passes each message to Apple Home on your network, with no cloud relay. The Apple TV integration is not involved.
+<img src="docs/images/doorbell.webp" width="560" alt="Before: the standard tvOS doorbell notification, showing a delivery person carrying packages. After, overlapping it: a notification with two Home Assistant messages, Washer is done and Sensor battery low">
+
+Before: the standard tvOS doorbell notification<br>
+After: two Home Assistant notifications
+
+Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) passes each message to Apple Home on your network, with no cloud relay.
 
 > [!WARNING]
 > Do not rely on HA2ATV Notifications for smoke, carbon monoxide, security or medical alarms. Notifications can be delayed or missed.
@@ -96,22 +101,24 @@ An automation can send a notification with its own title, icon and color. To mak
 
 <img src="docs/images/automation-action.jpg" width="300" alt="The Show a notification on Apple TV action in Home Assistant's automation editor, with fields for the message, title, icon, category and icon color">
 
-The same action in YAML:
+A bedtime reminder in YAML, for an automation that starts at a set time:
 
 ```yaml
 action: ha2atv_notifications.send
 data:
-  title: Laundry
-  message: The washing is done
-  icon: mdi:washing-machine
-  color: green
+  title: Bedtime
+  message: >-
+    15 minutes to go.
+    Have you brushed your teeth?
+  icon: mdi:toothbrush
+  color: purple
 ```
 
 | Field | Required | Use |
 | --- | --- | --- |
 | `message` | Yes | The notification's text. About five lines fit on screen. |
 | `title` | No | Short heading beside the icon. |
-| `icon` | No | A Material Design icon, such as `mdi:washing-machine`. The HA2ATV icon appears if left empty. |
+| `icon` | No | A Material Design icon, such as `mdi:toothbrush`. The HA2ATV icon appears if left empty. |
 | `color` | No | `blue`, `green`, `orange`, `red`, `purple` or `gray`. The icon color in the settings applies if left empty. |
 | `category` | No | Replaces the automation's [category](#categories) for this notification. |
 
@@ -124,10 +131,10 @@ The standard [`notify.send_message`](https://www.home-assistant.io/actions/notif
 This automation needs a media player for your TV in Home Assistant, such as the one from the [Apple TV integration](https://www.home-assistant.io/integrations/apple_tv/). Replace both entity names with your own.
 
 ```yaml
-alias: Washing done on Apple TV
+alias: Washer done on Apple TV
 triggers:
   - trigger: state
-    entity_id: binary_sensor.washing_machine
+    entity_id: binary_sensor.washer
     from: "on"
     to: "off"
 conditions:
@@ -138,7 +145,7 @@ actions:
   - action: ha2atv_notifications.send
     data:
       title: Laundry
-      message: The washing is done
+      message: The washer is done
       icon: mdi:washing-machine
 ```
 
@@ -146,18 +153,16 @@ actions:
 
 Everything in Home Assistant's **Notifications** appears on Apple TV: [persistent notifications](https://www.home-assistant.io/integrations/persistent_notification/) from Home Assistant, from other integrations and from your automations. **Show Home Assistant notifications** in the [settings](#settings) turns all of this off.
 
-- Links, pictures and formatting marks are removed, leaving plain text.
-- HomeKit pairing codes stay off the TV.
-- A message sent only to a phone isn't in Notifications, so it stays on the phone.
+- Messages appear as plain text, sized to read across the room.
 - A notification from an automation uses that automation's [category](#categories).
 - A notification that keeps updating, such as a download showing its progress, appears three times in ten minutes at most.
-- Up to 20 notifications wait their turn. Any beyond 20 are skipped.
+- Up to 20 notifications can wait their turn.
 
 ## Categories
 
-Notifications use the [categories](https://www.home-assistant.io/docs/organizing/categories/) you give your automations in Home Assistant. To set one, go to **Settings > Automations & scenes**, open the menu beside an automation and choose **Assign category**.
+Choose which kinds of notification reach the TV, using the [categories](https://www.home-assistant.io/docs/organizing/categories/) you give your automations in Home Assistant. To set one, go to **Settings > Automations & scenes**, open the menu beside an automation and choose **Assign category**.
 
-Each category has a switch in the [settings](#settings) after its first notification. Switch a category off to keep its notifications off the TV.
+Each category has a switch in the [settings](#settings) after its first notification.
 
 - Notifications without a category always show.
 - Category names ignore capital letters.

@@ -2,7 +2,7 @@ send:
   fields:
     message:
       required: true
-      example: Washing is done
+      example: The washer is done
       selector:
         text:
           multiline: true
