@@ -351,17 +351,25 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
     # The top row holds the icon, the title and the time, whichever there are.
     head = icon or (round(look.title_size * _LINE) if title or alert.time else 0)
     gap = (36 if icon else 20) if head else 0
+    # A title with a word too long to sit beside the time gets a line of its own.
+    room = WIDTH - 2 * _MARGIN - (icon + 36 if icon else 0) - _time_width([alert])
+    above: tuple[list[str], ImageFont.FreeTypeFont] | None = None
+    under = 0
+    beside_it = bool(icon or alert.time)
+    if beside_it and _splits_a_word(title, _font(_SEMIBOLD, MIN_SIZE), room):
+        above = _fit(title, _SEMIBOLD, WIDTH - 2 * _MARGIN, 200, look.title_size)
+        under = round(len(above[0]) * above[1].size * _LINE) + 8
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    tall = HEIGHT - note - 2 * 48 - head - gap
+    tall = HEIGHT - note - 2 * 48 - head - gap - under
     # The last line stays clear of the badge Apple may put in the bottom corner.
     narrow = _BADGE_LEFT - _MARGIN
     lines, font = _fit(message, path, WIDTH - 2 * _MARGIN, tall, largest)
     if font.getlength(lines[-1]) > narrow:
         lines, font = _fit(message, path, narrow, tall, largest)
     block = len(lines) * font.size * _LINE
-    content = head + gap + block
+    content = head + gap + under + block
     image = _background(look, content + 2 * 60, note)
     draw = ImageDraw.Draw(image)
     top = round((image.height - content) / 2)
@@ -371,8 +379,11 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
         _paste_icon(image, alert, _MARGIN, top, icon, look)
         left += icon + 36
     beside = MIN_SIZE
-    if title:
-        room = right - left - _time_width([alert])
+    if above:
+        _draw_lines(
+            draw, *above, _MARGIN, top + head + gap + (under - 8) / 2, look.title
+        )
+    elif title:
         heading, bold = _fit(title, _SEMIBOLD, room, head, look.title_size)
         _draw_lines(draw, heading, bold, left, top + head / 2, look.title)
         if len(heading) == 1:
@@ -380,7 +391,7 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
     _draw_time(
         image, alert.time, right, top + head / 2, beside, _digits_width([alert]), look
     )
-    middle = top + head + gap + block / 2
+    middle = top + head + gap + under + block / 2
     fill = look.message if title else look.title
     _draw_lines(draw, lines, font, _MARGIN, middle, fill)
     # Wrapping only moves spaces, so any other difference means words were lost.
@@ -388,19 +399,38 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
     return image, not whole
 
 
+def _any_splits(texts: list[tuple[str, str]], widths: list[int], size: int) -> bool:
+    """Return whether a word in a list is too long for its line."""
+    bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
+    return any(
+        _splits_a_word(title, bold, wide)
+        or _splits_a_word(message, medium if title else bold, wide)
+        for (title, message), wide in zip(texts, widths, strict=True)
+    )
+
+
 def _fit_rows(
-    texts: list[tuple[str, str]], widths: list[int], tall: float, look: Look
+    texts: list[tuple[str, str]],
+    widths: list[int],
+    tall: float,
+    look: Look,
+    extra: int,
 ) -> tuple[list[list[tuple[str, ImageFont.FreeTypeFont, Color]]], int] | None:
-    """Wrap each row's words at the largest size that fits, or return None."""
+    """Wrap each row's words at the largest size that fits, or return None.
+
+    `extra` is the number of lines to leave for the time.
+    """
     for size in range(look.row_size, MIN_SIZE - 1, -4):
         bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
         blocks = []
+        if _any_splits(texts, widths, size):
+            continue
         for (title, message), wide in zip(texts, widths, strict=True):
             lines = [(line, bold, look.title) for line in _wrap(title, bold, wide)]
             body = (medium, look.message) if title else (bold, look.title)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]
             blocks.append(lines)
-        if all(len(lines) * size * _LINE <= tall for lines in blocks):
+        if all((len(lines) + extra) * size * _LINE <= tall for lines in blocks):
             return blocks, size
     return None
 
@@ -425,11 +455,16 @@ def _draw_rows(alerts: list[Alert], look: Look, note: int) -> Image.Image | None
     widths = [right - room - left] * count
     if not room:
         widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
-    fitted = _fit_rows(texts, widths, tallest - 24, look)
+    # With a word too long to sit beside the time, every time goes under the words.
+    under = bool(room) and _any_splits(texts, widths, MIN_SIZE)
+    if under:
+        widths = [WIDTH - _MARGIN - left] * count
+        right = left + _CLOCK_SIZE + _CLOCK_GAP + round(widest)
+    fitted = _fit_rows(texts, widths, tallest - 24, look, int(under))
     if fitted is None:
         return None
     blocks, size = fitted
-    lines = max(len(block) for block in blocks)
+    lines = max(len(block) for block in blocks) + under
     row = min(tallest, max(200, lines * size * _LINE + 64))
     image = _background(look, count * row + 2 * edge, note)
     draw = ImageDraw.Draw(image)
@@ -441,8 +476,9 @@ def _draw_rows(alerts: list[Alert], look: Look, note: int) -> Image.Image | None
         if tile:
             icon_top = round(top + (row - tile) / 2)
             _paste_icon(image, alerts[index], _MARGIN, icon_top, tile, look)
-        y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
-        _draw_time(image, alerts[index].time, right, y, size, widest, look)
+        y = top + row / 2 - (len(lines) + under - 1) * size * _LINE / 2
+        beside = y + len(lines) * size * _LINE if under else y
+        _draw_time(image, alerts[index].time, right, beside, size, widest, look)
         for line, font, fill in lines:
             _draw_lines(draw, [line], font, left, y, fill)
             y += size * _LINE

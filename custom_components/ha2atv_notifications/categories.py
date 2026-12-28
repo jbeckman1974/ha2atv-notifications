@@ -60,22 +60,39 @@ class Categories:
         )
         if old is not None:
             renamed = self._known.pop(old)
+            taken = self._known.get(key, {})
             # Off wins, or a category kept off the television would come back.
-            on = renamed["on"] and self._known.get(key, renamed)["on"]
+            on = renamed["on"] and taken.get("on", True)
             self._known[key] = {**renamed, "name": name, "on": on}
+            if not taken.get("on", True):
+                self._note_off(key, taken.get("source"), *taken.get("off", ()))
         known = self._known.get(key)
         if known is None:
-            known = self._known[key] = {"name": name, "on": True, "used": today}
+            on = True
+            for some in self._known.values():
+                if source in some.get("off", ()):
+                    # Its own switch counts from now on.
+                    some["off"] = [other for other in some["off"] if other != source]
+                    on = False
+            known = self._known[key] = {"name": name, "on": on, "used": today}
             if source:
                 known["source"] = source
             self._forget_old()
-            return True, True
+            return on, True
         changed = old is not None or known["used"] != today
         if source and (known.get("source"), known["name"]) != (source, name):
+            if not known["on"] and known.get("source") != source:
+                self._note_off(key, known.get("source"))
             known.update(source=source, name=name)
             changed = True
         known["used"] = today
         return known["on"], changed
+
+    def _note_off(self, key: str, *sources: str | None) -> None:
+        """Remember Home Assistant categories that were off when another took their name."""
+        off = [*self._known[key].get("off", ()), *(some for some in sources if some)]
+        if off:
+            self._known[key]["off"] = list(dict.fromkeys(off))[-MAX_CATEGORIES:]
 
     def switch(self, name: str, on: bool) -> bool:
         """Turn a category on or off; return False if there is no such category."""

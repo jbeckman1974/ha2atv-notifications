@@ -96,6 +96,24 @@ class CategoriesTest(unittest.TestCase):
         self.assertFalse(self.some.use("Public", "id1")[0])
         self.assertEqual(self.names(), ["Public"])
 
+    def test_a_category_that_is_off_stays_off_when_another_takes_its_name(self):
+        self.some.use("A", "id1")
+        self.some.use("B", "id2")
+        self.some.switch("B", False)
+        self.some.use("B", "id1")
+        self.assertFalse(self.some.use("C", "id2")[0])
+        self.assertTrue(self.some.use("D", "id3")[0])
+        self.some.switch("C", True)
+        self.today += 100
+        self.assertEqual(self.names(), ["B"])
+        self.assertTrue(self.some.use("C", "id2")[0])
+
+    def test_a_new_category_with_the_name_of_one_that_is_off(self):
+        self.some.use("B", "id2")
+        self.some.switch("B", False)
+        self.some.use("B", "id1")
+        self.assertFalse(self.some.use("C", "id2")[0])
+
     def test_they_survive_a_restart(self):
         self.some.use("Laundry")
         self.some.switch("Laundry", False)
