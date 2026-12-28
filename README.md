@@ -68,6 +68,11 @@ Missed a notification? Select the bell in HA2ATV to read past notifications, and
 
 [HA2ATV on the App Store](https://apps.apple.com/app/apple-store/id6826436667?pt=129100560&ct=ha2atv-notifications&mt=8) · One-time purchase, every feature included
 
+### More for Apple TV
+
+- [Theatrium](https://theatrium.info): a smart home dashboard for the living room
+- [Theatrium Music Visualizer](https://theatrium.info/musicvisualizer/): visuals that move with your music
+
 ## Help
 
 - [Nothing appears on Apple TV](docs/guide.md#troubleshooting)
