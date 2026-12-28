@@ -36,7 +36,13 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
 6. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
 
-Your iPhone also gets a doorbell notification for each alert. To stop those, open the camera's settings in the Home app and turn off its notifications.
+### Keep alerts off your iPhone
+
+Your iPhone also gets a doorbell notification for each alert. To show alerts only on Apple TV:
+
+1. In the Home app on your iPhone, tap the More button, then **Home Settings > Cameras & Doorbells**.
+2. Choose **TV alerts** and turn off its notifications. Leave the camera in Apple Home.
+3. On Apple TV, go to **Settings > AirPlay and Apple Home > Notifications** and check that **TV alerts** is on.
 
 ## Send an alert
 
@@ -89,6 +95,10 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 - **Time**: Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant
 - **Keep a copy in Home Assistant**: copies stay in Notifications until dismissed
 
+## Safety
+
+Do not rely on HA2ATV Alerts for smoke, carbon monoxide, security or medical alarms. Alerts can be delayed or missed.
+
 ## Good to know
 
 - **"Someone is at the door"** appears under every alert. Apple TV writes that line for all doorbells, and it can't be changed.
@@ -96,13 +106,13 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 - **Long messages** are cut off after about five lines. The kept copy has the full text.
 - **Emoji** are left out of the picture.
 - **Languages**: settings are in English, Dutch, French, German and Spanish. Messages can use the Latin, Greek or Cyrillic alphabet.
-- **Every Apple TV in the home** can show the alerts. Choose which ones in the notification settings on each Apple TV.
+- **Every Apple TV in the home** can show the alerts. Choose which ones in **Settings > AirPlay and Apple Home > Notifications** on each Apple TV.
 - **HomePods** set to announce doorbells may chime.
 
 ## If nothing appears
 
 1. Open the camera in the Home app. If it shows no picture, check that Home Assistant is running and on the same network.
-2. Check that notifications are on for the camera on Apple TV.
+2. On Apple TV, go to **Settings > AirPlay and Apple Home > Notifications** and check that **TV alerts** is on.
 3. Press **Send a test alert** after a minute. A new alert waits while another is on screen.
 
 ## Remove
@@ -110,6 +120,8 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it added to HomeKit Bridge and the stored picture go with it. Then remove the camera in the Home app.
 
 ## Privacy
+
+Anyone in the room can read alerts on the TV. They can also appear on the phones of people who share your home.
 
 HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture, and any alerts still waiting to be shown, are stored in Home Assistant's private `.storage` folder.
 
