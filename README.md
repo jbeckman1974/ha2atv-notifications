@@ -2,7 +2,7 @@
 
 **Home Assistant notifications for Apple TV**
 
-A free Home Assistant integration that brings your chosen notifications to Apple TV, over whatever you are watching. The HA2ATV app is not required.
+A free Home Assistant 'virtual doorbell' integration that brings your chosen notifications to Apple TV, over whatever you are watching. The HA2ATV app is not required.
 
 [Setup with pictures](https://ha2atv.info/notifications/) · [Guide](docs/guide.md) · [MIT License](LICENSE)
 
