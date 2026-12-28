@@ -189,6 +189,7 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 ## Limits
 
 - **One notification at a time.** A new notification waits until the one on screen has left. Those that waited appear together, in a list of up to four.
+- **Other doorbells.** HA2ATV Notifications won't interfere with your existing doorbell integrations. HA2ATV virtual doorbell is a separate accessory in Apple Home, with its own notification settings. Your other doorbells keep their settings and automations.
 - **Restarts.** Notifications still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
 - **Long messages** are cut off after about five lines. The copy in Notifications has the full text.
 - **Emoji** are left out.
@@ -207,11 +208,15 @@ HA2ATV Notifications writes its warnings and errors to the [Home Assistant log](
 
 Report a problem under [Issues](https://github.com/nomi-digital/ha2atv-notifications/issues).
 
-## Update and remove
+## Update
 
-**Update.** If you installed from the Marketplace, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
+If you installed from the Marketplace, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
 
-**Remove.** Delete HA2ATV Notifications in **Settings > Devices & services**. Its HomeKit Bridge entry, stored picture and video, waiting notifications and category switches go with it. Then uninstall it in **Settings > Marketplace**, or delete the folder if you copied the files, and remove HA2ATV virtual doorbell in the Home app.
+## Remove
+
+1. In Home Assistant, go to **Settings > Devices & services** and delete HA2ATV Notifications. Its HomeKit Bridge entry, stored picture and video, waiting notifications and category switches go with it.
+2. Go to **Settings > Marketplace** and uninstall HA2ATV Notifications. If you copied the files yourself, delete the `ha2atv_notifications` folder.
+3. In the Home app, open the settings of HA2ATV virtual doorbell and select **Remove Accessory**.
 
 ## HA2ATV for Apple TV
 
