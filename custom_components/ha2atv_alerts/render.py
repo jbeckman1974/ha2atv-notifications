@@ -164,9 +164,9 @@ def _rounded(size: tuple[int, int], radius: int) -> Image.Image:
 
 
 @lru_cache(maxsize=4)
-def _app_icon(size: int) -> Image.Image:
-    with Image.open(_HERE / "icon_tile.png") as icon:
-        return icon.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+def _logo_mask(size: int) -> Image.Image:
+    with Image.open(_HERE / "logo.png") as logo:
+        return logo.convert("L").resize((size, size), Image.Resampling.LANCZOS)
 
 
 def _background(look: Look) -> Image.Image:
@@ -185,12 +185,14 @@ def _paste_icon(
 ) -> None:
     """Draw the chosen icon on a blue tile, or the HA2ATV icon if there is none."""
     glyph = round(size * 0.76)
-    if icon and (mask := icon_mask(icon, glyph)) is not None:
-        tile = Image.new("RGB", (size, size), _BLUE)
-        inset = (size - glyph) // 2
-        tile.paste(_WHITE, (inset, inset, inset + glyph, inset + glyph), mask)
-    else:
-        tile = _app_icon(size)
+    mask = icon_mask(icon, glyph) if icon else None
+    if mask is None:
+        # The logo has no empty border of its own, unlike the icons.
+        glyph = round(size * 0.62)
+        mask = _logo_mask(glyph)
+    tile = Image.new("RGB", (size, size), _BLUE)
+    inset = (size - glyph) // 2
+    tile.paste(_WHITE, (inset, inset, inset + glyph, inset + glyph), mask)
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
