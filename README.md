@@ -113,9 +113,15 @@ Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it a
 
 HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture is stored in Home Assistant's private `.storage` folder.
 
-## HA2ATV
+## See alerts again in HA2ATV
 
-[HA2ATV](https://ha2atv.info) puts your Home Assistant dashboards on Apple TV. Kept alerts appear in its notification list.
+An alert leaves the screen after about 30 seconds. The [HA2ATV](https://ha2atv.info) app keeps it in a notification list on Apple TV, beside your Home Assistant dashboards. Dismiss one alert or all of them with the remote.
+
+![HA2ATV on Apple TV: a dashboard with three notifications waiting, and the notification list with a Dismiss button](docs/images/ha2atv.webp)
+
+*To show the notification count on your dashboards, turn on **Status bar** in the HA2ATV settings.*
+
+[Get HA2ATV on the App Store](https://apps.apple.com/app/apple-store/id6826436667?pt=129100560&ct=ha2atv-alerts&mt=8). One-time purchase, every feature included.
 
 ## Credits
 
