@@ -35,7 +35,7 @@ def _path_for(name: str) -> str | None:
                 break
             chosen = part["file"]
         path = json.loads((folder / f"{chosen}.json").read_text()).get(name)
-    except (ImportError, OSError, ValueError, KeyError, IndexError):
+    except (ImportError, OSError, ValueError, LookupError, TypeError, AttributeError):
         _LOGGER.warning("Could not read Home Assistant's icons", exc_info=True)
         return None
     return path if isinstance(path, str) else None

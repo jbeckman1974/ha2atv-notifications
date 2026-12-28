@@ -11,6 +11,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 
 from .alert_queue import Alert, AlertQueue
@@ -88,6 +89,9 @@ class AlertScreen:
             return self._picture.read_bytes() or None
         except FileNotFoundError:
             return None
+        except OSError as err:
+            _LOGGER.warning("Could not read the last picture: %r", err)
+            return None
 
     def _call_later(self, over: Callable[[], None]) -> Callable[[], None]:
         @callback
@@ -118,8 +122,7 @@ class AlertScreen:
     async def _async_make_clip(self) -> bool:
         """Turn the picture into a few seconds of video for the live view."""
         new = self._clip.with_suffix(".new.mp4")
-        command = [
-            get_ffmpeg_manager(self.hass).binary,
+        options = [
             *("-v", "error", "-y", "-loop", "1", "-framerate", "10"),
             *("-i", str(self._picture), "-t", "4", "-an"),
             *("-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage"),
@@ -128,7 +131,8 @@ class AlertScreen:
         process = None
         try:
             process = await asyncio.create_subprocess_exec(
-                *command,
+                get_ffmpeg_manager(self.hass).binary,
+                *options,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.PIPE,
@@ -138,7 +142,7 @@ class AlertScreen:
             if process.returncode:
                 raise OSError(error.decode(errors="replace").strip()[-300:])
             await self.hass.async_add_executor_job(new.replace, self._clip)
-        except (OSError, TimeoutError) as err:
+        except (HomeAssistantError, OSError, TimeoutError, ValueError) as err:
             # The pop-up only needs the picture, so ring anyway.
             _LOGGER.warning("The live view may not work for this alert: %r", err)
             return False
