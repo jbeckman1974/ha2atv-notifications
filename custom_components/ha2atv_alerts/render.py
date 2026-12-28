@@ -103,7 +103,9 @@ TILE_COLORS: dict[str, Color] = {
 }
 _MARGIN = 64
 _LINE = 1.16
-_PILL = (WIDTH - 64 - 104, 14, WIDTH - 64, 80)
+_PILL_WIDTH, _PILL_HEIGHT, _PILL_TOP = 144, 96, 32
+# A first line whose middle is above this would crowd the pill, so they share a row.
+_CLEAR_OF_PILL = 182
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT, _BADGE_TOP = 1072, 590
@@ -244,7 +246,7 @@ def _logo_mask(size: int) -> Image.Image:
 @lru_cache(maxsize=1)
 def _outline_mask() -> Image.Image:
     with Image.open(_HERE / "logo_outline.png") as logo:
-        return logo.convert("L").resize((53, 48), Image.Resampling.LANCZOS)
+        return logo.convert("L").resize((80, 72), Image.Resampling.LANCZOS)
 
 
 def _background(look: Look) -> Image.Image:
@@ -275,20 +277,35 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
-def _draw_badge(image: Image.Image, look: Look) -> None:
-    """Draw the outline HA2ATV logo in a pill at the top right."""
-    left, top, right, bottom = _PILL
-    size = (right - left, bottom - top)
-    image.paste(look.pill, (left, top), _rounded(size, size[1] // 2))
+def _draw_pill(image: Image.Image, look: Look, middle: float | None) -> int:
+    """Draw the outline HA2ATV logo in a pill at the top right.
+
+    `middle` is the middle of the first line. The pill joins that line if it is
+    close. Return how far right the words and times may go.
+    """
+    left, top = WIDTH - _MARGIN - _PILL_WIDTH, _PILL_TOP
+    joined = _crowds_pill(middle)
+    if joined:
+        top = round(middle - _PILL_HEIGHT / 2)
+    size = (_PILL_WIDTH, _PILL_HEIGHT)
+    image.paste(look.pill, (left, top), _rounded(size, _PILL_HEIGHT // 2))
     logo = _outline_mask()
     spot = (left + (size[0] - logo.width) // 2, top + (size[1] - logo.height) // 2 - 1)
     image.paste(look.title, spot, logo)
+    return _right_edge(joined)
+
+
+def _crowds_pill(middle: float | None) -> bool:
+    return middle is not None and middle < _CLEAR_OF_PILL
+
+
+def _right_edge(joined: bool) -> int:
+    return WIDTH - _MARGIN - (_PILL_WIDTH + 28 if joined else 0)
 
 
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_badge(image, look)
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
@@ -299,8 +316,8 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    # Start low enough for the time, or the first line, to clear the pill.
-    start = max(40, _PILL[3] + 42 - head // 2) if head else _PILL[3] + 14
+    # With no top row to share, the words start below the pill.
+    start = 40 if head else _PILL_TOP + _PILL_HEIGHT + 16
     tall = HEIGHT - 40 - start - head - gap
     lines, font = _fit(message, path, wide, tall, largest)
     block = len(lines) * font.size * _LINE
@@ -309,48 +326,29 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
         block = len(lines) * font.size * _LINE
     # Keep the top row and the words together, in the middle of the picture.
     top = max(start, round((HEIGHT - head - gap - block) / 2))
+    right = _draw_pill(image, look, top + head / 2 if head else None)
     left = _MARGIN
     if icon:
         _paste_icon(image, alert, _MARGIN, top, icon, look)
         left += icon + 36
     beside = MIN_SIZE
     if title:
-        beyond = max(_time_width([alert]), _PILL[2] - _PILL[0] + 24)
-        room = WIDTH - _MARGIN - left - beyond
+        room = right - left - _time_width([alert])
         heading, bold = _fit(title, _SEMIBOLD, room, head, look.title_size)
         _draw_lines(draw, heading, bold, left, top + head / 2, look.title)
         if len(heading) == 1:
             beside = bold.size
-    _draw_time(draw, alert.time, WIDTH - _MARGIN, top + head / 2, beside, look)
+    _draw_time(draw, alert.time, right, top + head / 2, beside, look)
     middle = top + head + gap + block / 2
     fill = look.message if title else look.title
     _draw_lines(draw, lines, font, _MARGIN, middle, fill)
     return image
 
 
-def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
-    """Draw several alerts as a list, or return None if they do not fit."""
-    edge = 24
-    count = len(alerts)
-    # The first row starts low enough for its time to clear the pill.
-    first = 40 if count == 2 else _PILL[3]
-    row = (HEIGHT - first - edge) / count
-    if count == 3:
-        # Slightly lower rows keep the last time above Apple's badge.
-        row = 192
-    tile = min(look.icon_size, round(row * 0.66))
-    left = _MARGIN + (tile + 36 if tile else 0)
-    room = _time_width(alerts)
-    # The last of four times would sit under Apple's badge, so the column moves in.
-    right = WIDTH - _MARGIN if count < 4 else _BADGE_LEFT - 12
-    if room:
-        widths = [right - room - left] * count
-    else:
-        widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
-    texts = [
-        (clean(a.title or "").replace("\n", " "), clean(a.message) or look.fallback)
-        for a in alerts
-    ]
+def _fit_rows(
+    texts: list[tuple[str, str]], widths: list[int], tall: float, look: Look
+) -> tuple[list[list[tuple[str, ImageFont.FreeTypeFont, Color]]], int] | None:
+    """Wrap each row's words at the largest size that fits, or return None."""
     for size in range(look.row_size, MIN_SIZE - 1, -4):
         bold, medium = _font(_SEMIBOLD, size), _font(_MEDIUM, size)
         blocks = []
@@ -359,13 +357,41 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
             body = (medium, look.message) if title else (bold, look.title)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]
             blocks.append(lines)
-        if all(len(lines) * size * _LINE <= row - 24 for lines in blocks):
+        if all(len(lines) * size * _LINE <= tall for lines in blocks):
+            return blocks, size
+    return None
+
+
+def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
+    """Draw several alerts as a list, or return None if they do not fit."""
+    count = len(alerts)
+    # Where the list starts and how tall each row is. Three rows end high enough
+    # for the last time to stay above Apple's badge.
+    first, row = {2: (76, 304), 3: (104, 184), 4: (40, 164)}[count]
+    tile = min(look.icon_size, round(row * 0.66))
+    left = _MARGIN + (tile + 36 if tile else 0)
+    room = _time_width(alerts)
+    texts = [
+        (clean(a.title or "").replace("\n", " "), clean(a.message) or look.fallback)
+        for a in alerts
+    ]
+    # The times keep right unless the first line needs to share its row with the
+    # pill. The last of four times would sit under Apple's badge, so they do too.
+    for joined in (False, True) if count < 4 else (True,):
+        right = _right_edge(joined)
+        widths = [right - room - left] * count
+        if not room:
+            widths[-1] = min(widths[-1], _BADGE_LEFT - left)
+        fitted = _fit_rows(texts, widths, row - 16, look)
+        if fitted is None:
+            return None
+        blocks, size = fitted
+        middle = first + row / 2 - (len(blocks[0]) - 1) * size * _LINE / 2
+        if joined or not _crowds_pill(middle):
             break
-    else:
-        return None
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    _draw_badge(image, look)
+    _draw_pill(image, look, middle if joined else None)
     for index, lines in enumerate(blocks):
         top = first + index * row
         if index:
