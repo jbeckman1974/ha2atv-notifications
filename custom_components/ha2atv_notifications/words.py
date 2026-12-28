@@ -65,7 +65,7 @@ WORDS: dict[str, dict[str, str]] = {
 
 # What the note above "Someone is at the door" says until the owner writes their own.
 # English for now, whatever the language.
-DOOR_NOTE = "Message from Home Assistant. Disregard the text below"
+DOOR_NOTE = "Message from Home Assistant. Please disregard the text below"
 
 
 def words(language: str) -> dict[str, str]:

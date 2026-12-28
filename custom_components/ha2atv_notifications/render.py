@@ -112,10 +112,10 @@ _BADGE_LEFT = 1072
 _CLOCK = "mdi:clock-outline"
 _CLOCK_SIZE = 64
 _CLOCK_GAP = 10
-# The note about Apple's "Someone is at the door", which is as large as Apple's words.
+# The note about Apple's "Someone is at the door", a little smaller than Apple's words.
 _NOTE = "mdi:information-outline"
-_NOTE_SIZE = 60
-_NOTE_ICON = 64
+_NOTE_SIZE = 48
+_NOTE_ICON = 52
 _NOTE_LEFT = _MARGIN + _NOTE_ICON + 16
 _NOTE_LINES = 2
 
@@ -280,7 +280,12 @@ def _note_lines(look: Look) -> list[str]:
     """Return the lines of the note, shortened if it is too long, or none."""
     font = _font(_MEDIUM, _NOTE_SIZE)
     width = _BADGE_LEFT - 12 - _NOTE_LEFT
-    lines = _wrap(clean(look.note).replace("\n", " "), font, width)
+    note = clean(look.note).replace("\n", " ")
+    lines = _wrap(note, font, width)
+    # A line for each sentence reads better than a break in the middle of one.
+    sentences = _wrap(note.replace(". ", ".\n"), font, width)
+    if len(lines) == len(sentences) == _NOTE_LINES:
+        lines = sentences
     if len(lines) > _NOTE_LINES:
         last = _shorten(lines[_NOTE_LINES - 1], font, width)
         lines = [*lines[: _NOTE_LINES - 1], last]

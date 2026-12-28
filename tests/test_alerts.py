@@ -211,7 +211,7 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(render._note_lines(render.make_look(note="🧺")), [])
         self.assertEqual(
             render._note_lines(render.make_look(note=words.DOOR_NOTE)),
-            ["Message from Home Assistant.", "Disregard the text below"],
+            ["Message from Home Assistant.", "Please disregard the text below"],
         )
 
     def test_huge_messages_are_drawn_quickly(self):
