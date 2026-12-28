@@ -61,7 +61,7 @@
   "services": {
     "send": {
       "name": "Melding tonen op Apple TV",
-      "description": "Toont een bericht op Apple TV, boven op wat er speelt.",
+      "description": "Toont een bericht als tvOS-melding.",
       "fields": {
         "message": {
           "name": "Bericht",

@@ -1,6 +1,6 @@
 # HA2ATV Alerts
 
-Home Assistant messages on Apple TV, over whatever is playing.
+Home Assistant messages as tvOS notifications
 
 ![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 

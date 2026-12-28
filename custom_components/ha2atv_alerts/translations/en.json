@@ -61,7 +61,7 @@
   "services": {
     "send": {
       "name": "Show an alert on Apple TV",
-      "description": "Shows a message on Apple TV, over whatever is playing.",
+      "description": "Shows a message as a tvOS notification.",
       "fields": {
         "message": {
           "name": "Message",
