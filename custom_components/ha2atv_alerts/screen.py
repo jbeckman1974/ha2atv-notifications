@@ -63,7 +63,6 @@ class AlertScreen:
         self._picture = folder / "alert.jpg"
         self._clip = folder / "alert.mp4"
         self._has_clip = False
-        self.words = words(hass.config.language)
         self._queue = AlertQueue(self._async_show, self._call_later, self._run)
 
     async def async_start(self) -> None:
@@ -106,6 +105,11 @@ class AlertScreen:
             draw_alerts, alerts, self._look()
         )
         return image
+
+    @property
+    def words(self) -> dict[str, str]:
+        """Return the words for the language Home Assistant uses now."""
+        return words(self.hass.config.language)
 
     @property
     def busy(self) -> bool:
