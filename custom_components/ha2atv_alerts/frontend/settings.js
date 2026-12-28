@@ -163,6 +163,8 @@ const STYLE = `
     .top { margin-bottom: -8px; }
     .preview .note, .test { margin-top: 0; }
     .segments span { padding: 4px; }
+    /* Longer words get more of the width. */
+    .segments label { flex: 1 1 auto; }
   }
 `;
 

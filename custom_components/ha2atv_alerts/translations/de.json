@@ -113,8 +113,8 @@
     "time": {
       "options": {
         "automatic": "Automatisch",
-        "12_hour": "12 Stunden",
-        "24_hour": "24 Stunden",
+        "12_hour": "12 Std.",
+        "24_hour": "24 Std.",
         "off": "Aus"
       }
     }
