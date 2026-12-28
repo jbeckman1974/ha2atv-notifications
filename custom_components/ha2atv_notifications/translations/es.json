@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Mostrar avisos en el Apple TV",
-        "description": "HA2ATV Alerts añade un timbre virtual a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nNota: tvOS añade en la parte inferior de todos los avisos que hay alguien en la puerta.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone o iPad.\n\n[Tus paneles en el Apple TV, con HA2ATV]({ha2atv_url})",
+        "title": "Mostrar notificaciones en el Apple TV",
+        "description": "HA2ATV Notifications añade un timbre virtual a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV.\n\nNota: tvOS añade en la parte inferior de todas las notificaciones que hay alguien en la puerta.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone o iPad.\n\n[Tus paneles en el Apple TV, con HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Añadir el timbre a Apple Home",
           "show_notifications": "Mostrar las notificaciones de Home Assistant",
-          "keep_copy": "Guardar una copia de cada aviso en Home Assistant"
+          "keep_copy": "Guardar una copia de cada notificación en Home Assistant"
         },
         "data_description": {
           "add_to_home": "Desactívalo solo para configurar HomeKit Bridge por tu cuenta.",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "Avisos en la TV",
+    "title": "Notificaciones en la TV",
     "text_size": "Tamaño del texto",
     "icon_size": "Tamaño del icono",
     "icon_color": "Color del icono",
@@ -26,24 +26,24 @@
     "time": "Hora",
     "show_notifications": "Mostrar las notificaciones de Home Assistant",
     "show_notifications_note": "Los mensajes de las notificaciones también aparecen en el Apple TV",
-    "keep_copy": "Guardar una copia de cada aviso en Home Assistant",
-    "icon_color_note": "Para avisos sin color propio",
+    "keep_copy": "Guardar una copia de cada notificación en Home Assistant",
+    "icon_color_note": "Para notificaciones sin color propio",
     "time_note": "Automático sigue el país configurado en Home Assistant",
     "keep_copy_note": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV",
     "categories": "Categorías",
-    "categories_note": "Los avisos sin categoría se muestran siempre",
+    "categories_note": "Las notificaciones sin categoría se muestran siempre",
     "no_categories": "Aún no hay categorías",
-    "no_categories_note": "Asigna una categoría a una automatización en Home Assistant. Aparecerá aquí después de su primer aviso.",
+    "no_categories_note": "Asigna una categoría a una automatización en Home Assistant. Aparecerá aquí después de su primera notificación.",
     "preview": "Vista previa",
-    "one_alert": "Un aviso",
+    "one_notification": "Una notificación",
     "list": "Lista",
     "someone": "Hay alguien en la puerta",
-    "someone_note": "Nota: tvOS añade en la parte inferior de todos los avisos que hay alguien en la puerta.",
+    "someone_note": "Nota: tvOS añade en la parte inferior de todas las notificaciones que hay alguien en la puerta.",
     "on": "Sí",
     "off": "No",
-    "send_test": "Enviar un aviso de prueba",
+    "send_test": "Enviar una notificación de prueba",
     "sent": "Enviado al Apple TV",
-    "waiting": "Aparecerá después del aviso actual",
+    "waiting": "Aparecerá después de la notificación actual",
     "failed": "No se ha guardado. Comprueba la conexión con Home Assistant e inténtalo de nuevo.",
     "no_answer": "Home Assistant no responde. Comprueba la conexión e inténtalo de nuevo.",
     "load_failed": "No se han podido cargar los ajustes. Vuelve a cargar la página.",
@@ -53,18 +53,18 @@
   "entity": {
     "event": {
       "doorbell": {
-        "name": "Timbre"
+        "name": "Llamada"
       }
     },
     "button": {
-      "test_alert": {
-        "name": "Enviar un aviso de prueba"
+      "test_notification": {
+        "name": "Enviar una notificación de prueba"
       }
     }
   },
   "services": {
     "send": {
-      "name": "Mostrar un aviso en el Apple TV",
+      "name": "Mostrar una notificación en el Apple TV",
       "description": "Muestra un mensaje como notificación de tvOS.",
       "fields": {
         "message": {
@@ -133,7 +133,7 @@
   },
   "exceptions": {
     "not_set_up": {
-      "message": "HA2ATV Alerts no está configurado. Añádelo en Ajustes > Dispositivos y servicios."
+      "message": "HA2ATV Notifications no está configurado. Añádelo en Ajustes > Dispositivos y servicios."
     }
   }
 }

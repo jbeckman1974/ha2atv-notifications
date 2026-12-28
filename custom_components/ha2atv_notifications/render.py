@@ -41,7 +41,7 @@ class Look:
     row_size: int = 76
     icon_size: int = 168
     icon_color: str = "blue"
-    fallback: str = "New alert"
+    fallback: str = "New notification"
 
 
 TEXT_SIZES: dict[str, dict[str, int]] = {
@@ -77,7 +77,7 @@ def make_look(
     icon_size: str = "standard",
     icon_color: str = "blue",
     background: str = "dark",
-    fallback: str = "New alert",
+    fallback: str = "New notification",
 ) -> Look:
     """Return the look for the chosen options."""
     return Look(

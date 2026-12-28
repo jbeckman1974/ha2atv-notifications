@@ -1,6 +1,6 @@
-/* The HA2ATV Alerts settings page. Plain browser code, with nothing to build. */
+/* The HA2ATV Notifications settings page. Plain browser code, with nothing to build. */
 
-const DOMAIN = "ha2atv_alerts";
+const DOMAIN = "ha2atv_notifications";
 const ROWS = [
   ["text_size"],
   ["icon_size"],
@@ -252,7 +252,7 @@ class AlertsSettings extends HTMLElement {
       this.#build();
       await this.#draw();
     } catch (error) {
-      console.error("HA2ATV Alerts:", error);
+      console.error("HA2ATV Notifications:", error);
       if (this.#ready) this.#say("no_answer", true);
       else {
         const text = this.#text("load_failed") || "Settings could not load. Reload the page.";
@@ -296,7 +296,7 @@ class AlertsSettings extends HTMLElement {
     const door = element("div", { className: "door", innerHTML: CAMERA });
     door.append(element("span", { textContent: this.#text("someone") }));
     const views = this.#segments("sample", ["one", "list"], "one", (value) =>
-      this.#text(value === "one" ? "one_alert" : "list"),
+      this.#text(value === "one" ? "one_notification" : "list"),
     );
     views.className = "views";
     views.setAttribute("role", "radiogroup");
@@ -474,7 +474,7 @@ class AlertsSettings extends HTMLElement {
   }
 
   #fail(error, key) {
-    console.error("HA2ATV Alerts:", error);
+    console.error("HA2ATV Notifications:", error);
     this.#say(key, true);
   }
 
@@ -484,5 +484,5 @@ class AlertsSettings extends HTMLElement {
   }
 }
 
-if (!customElements.get("ha2atv-alerts-settings"))
-  customElements.define("ha2atv-alerts-settings", AlertsSettings);
+if (!customElements.get("ha2atv-notifications-settings"))
+  customElements.define("ha2atv-notifications-settings", AlertsSettings);

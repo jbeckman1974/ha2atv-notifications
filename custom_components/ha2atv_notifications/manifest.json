@@ -1,6 +1,6 @@
 {
-  "domain": "ha2atv_alerts",
-  "name": "HA2ATV Alerts",
+  "domain": "ha2atv_notifications",
+  "name": "HA2ATV Notifications",
   "after_dependencies": [
     "automation"
   ],
@@ -17,10 +17,10 @@
     "persistent_notification",
     "websocket_api"
   ],
-  "documentation": "https://github.com/nomi-digital/ha2atv-alerts",
+  "documentation": "https://github.com/nomi-digital/ha2atv-notifications",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/nomi-digital/ha2atv-alerts/issues",
+  "issue_tracker": "https://github.com/nomi-digital/ha2atv-notifications/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.1.0"

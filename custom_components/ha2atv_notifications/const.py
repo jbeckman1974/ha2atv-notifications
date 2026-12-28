@@ -1,8 +1,8 @@
-"""Constants for HA2ATV Alerts."""
+"""Constants for HA2ATV Notifications."""
 
 from typing import Final
 
-DOMAIN: Final = "ha2atv_alerts"
+DOMAIN: Final = "ha2atv_notifications"
 HA2ATV_URL: Final = "https://ha2atv.info"
 
 CONF_ADD_TO_HOME: Final = "add_to_home"

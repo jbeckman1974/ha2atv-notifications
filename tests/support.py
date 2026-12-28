@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import types
 
-PACKAGE = Path(__file__).parents[1] / "custom_components" / "ha2atv_alerts"
+PACKAGE = Path(__file__).parents[1] / "custom_components" / "ha2atv_notifications"
 _package = types.ModuleType("alerts_under_test")
 _package.__path__ = [str(PACKAGE)]
 sys.modules["alerts_under_test"] = _package

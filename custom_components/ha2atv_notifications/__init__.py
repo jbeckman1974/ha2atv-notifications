@@ -1,4 +1,4 @@
-"""HA2ATV Alerts: shows Home Assistant messages on Apple TV as a doorbell pop-up."""
+"""HA2ATV Notifications: shows Home Assistant messages on Apple TV as a doorbell pop-up."""
 
 import logging
 

@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Meldungen auf dem Apple TV zeigen",
-        "description": "HA2ATV Alerts fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Meldungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
+        "title": "Benachrichtigungen auf dem Apple TV zeigen",
+        "description": "HA2ATV Notifications fügt Apple Home eine virtuelle Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV.\n\nHinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone oder iPad scannen.\n\n[Eigene Dashboards auf dem Apple TV, mit HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Türklingel zu Apple Home hinzufügen",
           "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
-          "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"
+          "keep_copy": "Eine Kopie jeder Benachrichtigung in Home Assistant behalten"
         },
         "data_description": {
           "add_to_home": "Nur ausschalten, um HomeKit Bridge selbst einzurichten.",
@@ -18,7 +18,7 @@
     }
   },
   "config_panel": {
-    "title": "TV-Meldungen",
+    "title": "TV-Benachrichtigungen",
     "text_size": "Textgröße",
     "icon_size": "Symbolgröße",
     "icon_color": "Symbolfarbe",
@@ -26,24 +26,24 @@
     "time": "Uhrzeit",
     "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
     "show_notifications_note": "Nachrichten in den Benachrichtigungen erscheinen auch auf Apple TV",
-    "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten",
-    "icon_color_note": "Gilt für Meldungen ohne eigene Farbe",
+    "keep_copy": "Eine Kopie jeder Benachrichtigung in Home Assistant behalten",
+    "icon_color_note": "Gilt für Benachrichtigungen ohne eigene Farbe",
     "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
     "keep_copy_note": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV",
     "categories": "Kategorien",
-    "categories_note": "Meldungen ohne Kategorie erscheinen immer",
+    "categories_note": "Benachrichtigungen ohne Kategorie erscheinen immer",
     "no_categories": "Noch keine Kategorien",
-    "no_categories_note": "In Home Assistant einer Automation eine Kategorie geben. Nach ihrer ersten Meldung erscheint die Kategorie hier.",
+    "no_categories_note": "In Home Assistant einer Automation eine Kategorie geben. Nach ihrer ersten Benachrichtigung erscheint die Kategorie hier.",
     "preview": "Vorschau",
-    "one_alert": "Eine Meldung",
+    "one_notification": "Eine Benachrichtigung",
     "list": "Liste",
     "someone": "Jemand ist an der Tür",
-    "someone_note": "Hinweis: tvOS schreibt in den unteren Bereich aller Meldungen, dass jemand an der Tür ist.",
+    "someone_note": "Hinweis: tvOS schreibt in den unteren Bereich aller Benachrichtigungen, dass jemand an der Tür ist.",
     "on": "Ein",
     "off": "Aus",
-    "send_test": "Testmeldung senden",
+    "send_test": "Testbenachrichtigung senden",
     "sent": "An Apple TV gesendet",
-    "waiting": "Erscheint nach der aktuellen Meldung",
+    "waiting": "Erscheint nach der aktuellen Benachrichtigung",
     "failed": "Nicht gespeichert. Die Verbindung zu Home Assistant prüfen und erneut versuchen.",
     "no_answer": "Keine Antwort von Home Assistant. Die Verbindung prüfen und erneut versuchen.",
     "load_failed": "Die Einstellungen konnten nicht geladen werden. Die Seite neu laden.",
@@ -53,19 +53,19 @@
   "entity": {
     "event": {
       "doorbell": {
-        "name": "Türklingel"
+        "name": "Klingeln"
       }
     },
     "button": {
-      "test_alert": {
-        "name": "Testmeldung senden"
+      "test_notification": {
+        "name": "Testbenachrichtigung senden"
       }
     }
   },
   "services": {
     "send": {
-      "name": "Meldung auf dem Apple TV zeigen",
-      "description": "Zeigt eine Nachricht als tvOS-Mitteilung an.",
+      "name": "Benachrichtigung auf dem Apple TV zeigen",
+      "description": "Zeigt eine Nachricht als tvOS-Benachrichtigung an.",
       "fields": {
         "message": {
           "name": "Nachricht",
@@ -133,7 +133,7 @@
   },
   "exceptions": {
     "not_set_up": {
-      "message": "HA2ATV Alerts ist nicht eingerichtet. In Einstellungen > Geräte & Dienste hinzufügen."
+      "message": "HA2ATV Notifications ist nicht eingerichtet. In Einstellungen > Geräte & Dienste hinzufügen."
     }
   }
 }

@@ -6,7 +6,7 @@
       }
     },
     "button": {
-      "test_alert": {
+      "test_notification": {
         "default": "mdi:television-play"
       }
     }

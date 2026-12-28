@@ -8,7 +8,7 @@ from .screen import AlertsConfigEntry
 
 
 class AlertsEntity(Entity):
-    """Part of the TV alerts device.
+    """Part of the virtual doorbell device.
 
     HomeKit Bridge links the doorbell to the camera because they share a device.
     """
@@ -22,7 +22,7 @@ class AlertsEntity(Entity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="TV alerts",
+            name="HA2ATV virtual doorbell",
             manufacturer="HA2ATV",
             entry_type=DeviceEntryType.SERVICE,
         )

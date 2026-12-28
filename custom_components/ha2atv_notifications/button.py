@@ -20,11 +20,11 @@ async def async_setup_entry(
 class TestAlertButton(AlertsEntity, ButtonEntity):
     """Rings the television without an automation."""
 
-    _attr_translation_key = "test_alert"
+    _attr_translation_key = "test_notification"
 
     def __init__(self, entry: AlertsConfigEntry) -> None:
         """Set up the button."""
-        super().__init__(entry, "test_alert")
+        super().__init__(entry, "test_notification")
 
     async def async_press(self) -> None:
         """Send a test alert."""

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Meldingen tonen op Apple TV",
-        "description": "HA2ATV Alerts voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.\n\n[Je dashboards op Apple TV, met HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Notifications voegt een virtuele deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV.\n\nLet op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone of iPad.\n\n[Je dashboards op Apple TV, met HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Deurbel toevoegen aan Apple Home",
           "show_notifications": "Meldingen van Home Assistant tonen",
@@ -35,7 +35,7 @@
     "no_categories": "Nog geen categorieën",
     "no_categories_note": "Geef een automatisering in Home Assistant een categorie. Na de eerste melding staat die hier.",
     "preview": "Voorbeeld",
-    "one_alert": "Eén melding",
+    "one_notification": "Eén melding",
     "list": "Lijst",
     "someone": "Er is iemand aan de deur",
     "someone_note": "Let op: tvOS zet in het onderste deel van alle meldingen dat er iemand aan de deur is.",
@@ -53,11 +53,11 @@
   "entity": {
     "event": {
       "doorbell": {
-        "name": "Deurbel"
+        "name": "Aanbellen"
       }
     },
     "button": {
-      "test_alert": {
+      "test_notification": {
         "name": "Testmelding sturen"
       }
     }
@@ -133,7 +133,7 @@
   },
   "exceptions": {
     "not_set_up": {
-      "message": "HA2ATV Alerts is niet ingesteld. Voeg het toe via Instellingen > Apparaten en diensten."
+      "message": "HA2ATV Notifications is niet ingesteld. Voeg het toe via Instellingen > Apparaten en diensten."
     }
   }
 }

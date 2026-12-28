@@ -59,7 +59,7 @@ async def async_add_page(hass: HomeAssistant) -> None:
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=DOMAIN,
-        webcomponent_name="ha2atv-alerts-settings",
+        webcomponent_name="ha2atv-notifications-settings",
         module_url=f"{_URL}?{sha256(script).hexdigest()[:12]}",
         require_admin=True,
         config_panel_domain=DOMAIN,
@@ -80,7 +80,7 @@ def _screen(
         if entry.state is ConfigEntryState.LOADED:
             return entry.runtime_data
     connection.send_error(
-        msg["id"], websocket_api.ERR_NOT_FOUND, "HA2ATV Alerts is not running"
+        msg["id"], websocket_api.ERR_NOT_FOUND, "HA2ATV Notifications is not running"
     )
     return None
 
