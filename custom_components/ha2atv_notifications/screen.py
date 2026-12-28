@@ -104,7 +104,7 @@ class Doorbell:
         self.entry = entry
         self.tv_id = tv.subentry_id if tv else None
         self.title = tv.title if tv else ""
-        self.name = f"HA2ATV {tv.title}" if tv else "HA2ATV virtual doorbell"
+        self.name = f"HA2ATV {tv.title}" if tv else "HA2ATV Virtual Doorbell"
         self.key = self.tv_id or entry.entry_id
         self.image: bytes | None = None
         self._first: Alert | None = None

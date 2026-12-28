@@ -39,6 +39,6 @@ class AlertsEntity(Entity):
             identifiers={(DOMAIN, doorbell.key)},
             name=doorbell.name,
             manufacturer="Nomi Digital",
-            model=MODEL_APPLE_TV if doorbell.tv_id else "Virtual doorbell",
+            model=MODEL_APPLE_TV if doorbell.tv_id else "Virtual Doorbell",
             entry_type=DeviceEntryType.SERVICE,
         )

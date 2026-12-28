@@ -43,7 +43,7 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask the setup questions."""
         if user_input is not None:
             return self.async_create_entry(
-                title="HA2ATV virtual doorbell",
+                title="HA2ATV Virtual Doorbell",
                 data={CONF_ADD_TO_HOME: user_input[CONF_ADD_TO_HOME]},
                 options={
                     key: user_input[key]

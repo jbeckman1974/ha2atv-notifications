@@ -2,7 +2,7 @@
 
 **Home Assistant notifications for Apple TV**
 
-A free Home Assistant 'virtual doorbell' integration that brings your chosen notifications to Apple TV, over whatever you are watching. The HA2ATV app is not required.
+A free Home Assistant 'Virtual Doorbell' integration that brings your chosen notifications to Apple TV, over whatever you are watching. The HA2ATV app is not required.
 
 [Setup with pictures](https://ha2atv.info/notifications/) · [Guide](docs/guide.md) · [MIT License](LICENSE)
 
@@ -12,7 +12,7 @@ A free Home Assistant 'virtual doorbell' integration that brings your chosen not
 
 Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home. HA2ATV Notifications brings Home Assistant notifications and automations to the same feature. No doorbell or camera needed.
 
-Each message appears as the virtual doorbell's camera picture, so tvOS adds "Someone is at the door" below it. Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) passes messages to Apple Home on your network, with no cloud relay.
+Each message appears as the Virtual Doorbell's camera picture, so tvOS adds "Someone is at the door" below it. Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) passes messages to Apple Home on your network, with no cloud relay.
 
 > [!WARNING]
 > Do not rely on HA2ATV Notifications for smoke, carbon monoxide, security or medical alarms. Notifications can be delayed or missed.
@@ -33,10 +33,10 @@ You need:
 
    <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha2atv_notifications"><img src="docs/images/start-setup.svg" width="380" alt="Start setup, my.home-assistant.io/redirect/config_flow_start"></a>
 
-3. **Add HA2ATV virtual doorbell to your Apple Home.** In Home Assistant, open **Notifications** at the bottom of the sidebar. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code in the HomeKit Pairing message. The Home app on a Mac can't add accessories. Apple Home says the accessory isn't certified, as it does for anything added through HomeKit Bridge. Add it anyway. Then, on Apple TV, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and check that **Doorbell Notifications** is on for HA2ATV virtual doorbell.
+3. **Add HA2ATV Virtual Doorbell to your Apple Home.** In Home Assistant, open **Notifications** at the bottom of the sidebar. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code in the HomeKit Pairing message. The Home app on a Mac can't add accessories. Apple Home says the accessory isn't certified, as it does for anything added through HomeKit Bridge. Add it anyway. Then, on Apple TV, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and check that **Doorbell Notifications** is on for HA2ATV Virtual Doorbell.
 4. **Test.** Go to **Settings > Devices & services > HA2ATV Notifications**, select **HA2ATV Notifications settings**, then **Send a test notification**. Apple TV shows "Test notification: Notifications are working".
 
-Notifications may also appear on iPhone, iPad and Mac. To keep them on Apple TV only, [mute HA2ATV virtual doorbell](docs/guide.md#mute-ha2atv-virtual-doorbell-on-other-devices).
+Notifications may also appear on iPhone, iPad and Mac. To keep them on Apple TV only, [mute HA2ATV Virtual Doorbell](docs/guide.md#mute-ha2atv-virtual-doorbell-on-other-devices).
 
 ## Notifications you already have
 

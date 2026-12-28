@@ -7,7 +7,7 @@ Every setting, field and limit. To install, start with the [setup steps](../READ
 - [Home Assistant notifications](#home-assistant-notifications)
 - [Categories](#categories)
 - [Settings](#settings)
-- [Mute HA2ATV virtual doorbell on other devices](#mute-ha2atv-virtual-doorbell-on-other-devices)
+- [Mute HA2ATV Virtual Doorbell on other devices](#mute-ha2atv-virtual-doorbell-on-other-devices)
 - [Limits](#limits)
 - [What it adds to your system](#what-it-adds-to-your-system)
 - [Install without the button](#install-without-the-button)
@@ -48,15 +48,15 @@ data:
 
 An automation that also [creates a persistent notification](https://www.home-assistant.io/actions/persistent_notification.create/) shows twice: once from this action and once from Notifications. Use one or the other.
 
-The standard [`notify.send_message`](https://www.home-assistant.io/actions/notify.send_message/) action works too, with the HA2ATV virtual doorbell notify entity as its target. It takes a message and a title.
+The standard [`notify.send_message`](https://www.home-assistant.io/actions/notify.send_message/) action works too, with the HA2ATV Virtual Doorbell notify entity as its target. It takes a message and a title.
 
 ### Choose the Apple TV
 
-For homes with more than one Apple TV. Each one you add gets its own virtual doorbell, so an automation can send a notification to that TV only.
+For homes with more than one Apple TV. Each one you add gets its own Virtual Doorbell, so an automation can send a notification to that TV only.
 
 1. In Home Assistant, go to **Settings > Devices & services > HA2ATV Notifications** and select **Add an Apple TV**. Enter a name, such as Bedroom.
 2. Open **Notifications** and scan the new QR code with your iPhone or iPad, as you did during setup.
-3. On each of your other Apple TVs, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and turn off **Doorbell Notifications** for **HA2ATV Bedroom**. Keep **HA2ATV virtual doorbell** on, because it reaches every Apple TV.
+3. On each of your other Apple TVs, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and turn off **Doorbell Notifications** for **HA2ATV Bedroom**. Keep **HA2ATV Virtual Doorbell** on, because it reaches every Apple TV.
 4. In your automation, choose the TV under **Apple TV**. In YAML, use its name:
 
 ```yaml
@@ -132,18 +132,18 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 | Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. The newest 100 are kept. |
 | Categories | A switch for each category your notifications have used |
 
-## Mute HA2ATV virtual doorbell on other devices
+## Mute HA2ATV Virtual Doorbell on other devices
 
-Optional. Stop HA2ATV virtual doorbell notifications on your other devices, and keep them on Apple TV. Set separately on each device.
+Optional. Stop HA2ATV Virtual Doorbell notifications on your other devices, and keep them on Apple TV. Set separately on each device.
 
-In the Home app, tap the More button, then **Home Settings > Cameras & Doorbells > HA2ATV virtual doorbell**, and turn off notifications. Other doorbells keep their own settings. Repeat for each Apple TV you added.
+In the Home app, tap the More button, then **Home Settings > Cameras & Doorbells > HA2ATV Virtual Doorbell**, and turn off notifications. Other doorbells keep their own settings. Repeat for each Apple TV you added.
 
-To hide HA2ATV virtual doorbell in the Home app, touch and hold it, then tap **Remove from Home View**. Notifications still appear on Apple TV, and on your iPhone until you mute them. Do not remove the accessory. Apple TV uses HA2ATV virtual doorbell to show notifications.
+To hide HA2ATV Virtual Doorbell in the Home app, touch and hold it, then tap **Remove from Home View**. Notifications still appear on Apple TV, and on your iPhone until you mute them. Do not remove the accessory. Apple TV uses HA2ATV Virtual Doorbell to show notifications.
 
 ## Limits
 
 - **One notification at a time.** A new notification waits until the one on screen has left. Those that waited appear together, in a list of up to four.
-- **Other doorbells.** HA2ATV Notifications won't interfere with your existing doorbell integrations. HA2ATV virtual doorbell is a separate accessory in Apple Home, with its own notification settings. Your other doorbells keep their settings and automations.
+- **Other doorbells.** HA2ATV Notifications won't interfere with your existing doorbell integrations. HA2ATV Virtual Doorbell is a separate accessory in Apple Home, with its own notification settings. Your other doorbells keep their settings and automations.
 - **Waiting notifications.** Up to 20 can wait their turn. Any more do not appear on Apple TV. Those from automations still leave a copy in Notifications.
 - **Restarts.** Notifications still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
 - **Long messages** are cut off after about five lines. The copy in Notifications has the full text, up to 10,000 characters. Links and pictures in it show as plain text.
@@ -156,10 +156,10 @@ To hide HA2ATV virtual doorbell in the Home app, touch and hold it, then tap **R
 
 ## What it adds to your system
 
-- **Home Assistant:** a device called HA2ATV virtual doorbell with a camera, a doorbell event, a notify entity and a **Send a test notification** button, plus a settings page.
+- **Home Assistant:** a device called HA2ATV Virtual Doorbell with a camera, a doorbell event, a notify entity and a **Send a test notification** button, plus a settings page.
 - **HomeKit Bridge:** one entry that offers that camera, and nothing else, to Apple Home on port 21100 or the next free port.
-- **Apple Home:** a doorbell camera called HA2ATV virtual doorbell.
-- **Activity:** each notification sent to Apple TV is listed in Home Assistant's Activity with its text, the time and which virtual doorbell showed it. Entries are kept as long as the rest of your history, 10 days by default. Anyone who can open Activity can read them.
+- **Apple Home:** a doorbell camera called HA2ATV Virtual Doorbell.
+- **Activity:** each notification sent to Apple TV is listed in Home Assistant's Activity with its text, the time and which Virtual Doorbell showed it. Entries are kept as long as the rest of your history, 10 days by default. Anyone who can open Activity can read them.
 - **Storage:** Home Assistant's private `.storage` folder holds the picture of the notification on screen, a short video of it for the camera's live view, notifications still waiting to be shown and the category switches.
 - **Network:** notifications pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
 
@@ -185,8 +185,8 @@ Go to **Settings > Devices & services > Add integration** and choose **HA2ATV No
 
 If nothing appears on Apple TV:
 
-1. On Apple TV, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and check that **Doorbell Notifications** is on for HA2ATV virtual doorbell.
-2. Open HA2ATV virtual doorbell in the Home app. If it has no picture, check that Home Assistant is running and on the same network.
+1. On Apple TV, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** and check that **Doorbell Notifications** is on for HA2ATV Virtual Doorbell.
+2. Open HA2ATV Virtual Doorbell in the Home app. If it has no picture, check that Home Assistant is running and on the same network.
 3. Wait a minute, then select **Send a test notification**. A new notification waits until the one on screen has left.
 
 HA2ATV Notifications writes its warnings and errors to the [Home Assistant log](https://www.home-assistant.io/integrations/system_log/), under **Settings > System > Logs**.
@@ -201,4 +201,4 @@ If you installed with the button or the GitHub link, new versions appear under *
 
 1. In Home Assistant, go to **Settings > Devices & services** and delete HA2ATV Notifications. Its HomeKit Bridge entry, stored picture and video, waiting notifications and category switches go with it.
 2. Go to **Settings > Marketplace** and uninstall HA2ATV Notifications. If you copied the files yourself, delete the `ha2atv_notifications` folder.
-3. In the Home app, open the settings of HA2ATV virtual doorbell and select **Remove Accessory**. Do the same for each Apple TV you added.
+3. In the Home app, open the settings of HA2ATV Virtual Doorbell and select **Remove Accessory**. Do the same for each Apple TV you added.
