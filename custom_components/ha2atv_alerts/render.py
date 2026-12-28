@@ -105,6 +105,10 @@ _LINE = 1.16
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT = 1072
+# The clock beside the time looks as tall as the digits at this size.
+_CLOCK = "mdi:clock-outline"
+_CLOCK_SIZE = 64
+_CLOCK_GAP = 10
 
 
 @lru_cache(maxsize=256)
@@ -213,26 +217,39 @@ def _draw_lines(
         y += step
 
 
-def _time_width(alerts: list[Alert]) -> int:
-    """Return the room to leave for the time, with a gap before it."""
+def _digits_width(alerts: list[Alert]) -> float:
     font = _font(_MEDIUM, MIN_SIZE)
-    widest = max(font.getlength(alert.time or "") for alert in alerts)
-    return round(widest) + 32 if widest else 0
+    return max(font.getlength(alert.time or "") for alert in alerts)
+
+
+def _time_width(alerts: list[Alert]) -> int:
+    """Return the room to leave for the clock and the time, with a gap before them."""
+    widest = _digits_width(alerts)
+    return round(widest) + _CLOCK_SIZE + _CLOCK_GAP + 32 if widest else 0
 
 
 def _draw_time(
-    draw: ImageDraw.ImageDraw,
+    image: Image.Image,
     time: str | None,
     right: int,
     middle: float,
     beside: int,
+    widest: float,
     look: Look,
 ) -> None:
-    """Draw the time on the same baseline as the words of size `beside`."""
-    if time:
-        font = _font(_MEDIUM, MIN_SIZE)
-        spot = (right, middle + beside * _CAPITALS)
-        draw.text(spot, time, font=font, fill=look.time, anchor="rs")
+    """Draw the time on the same baseline as the words of size `beside`.
+
+    In a list, `widest` keeps the clocks in one column.
+    """
+    if not time:
+        return
+    font = _font(_MEDIUM, MIN_SIZE)
+    baseline = middle + beside * _CAPITALS
+    ImageDraw.Draw(image).text((right, baseline), time, font=font, fill=look.time, anchor="rs")
+    if (clock := icon_mask(_CLOCK, _CLOCK_SIZE)) is not None:
+        left = round(right - widest) - _CLOCK_GAP - _CLOCK_SIZE
+        top = round(baseline - MIN_SIZE * _CAPITALS - _CLOCK_SIZE / 2)
+        image.paste(look.time, (left, top, left + _CLOCK_SIZE, top + _CLOCK_SIZE), clock)
 
 
 @lru_cache(maxsize=8)
@@ -306,7 +323,9 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
         _draw_lines(draw, heading, bold, left, top + head / 2, look.title)
         if len(heading) == 1:
             beside = bold.size
-    _draw_time(draw, alert.time, right, top + head / 2, beside, look)
+    _draw_time(
+        image, alert.time, right, top + head / 2, beside, _digits_width([alert]), look
+    )
     middle = top + head + gap + block / 2
     fill = look.message if title else look.title
     _draw_lines(draw, lines, font, _MARGIN, middle, fill)
@@ -340,6 +359,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     tile = min(look.icon_size, 111 if count == 4 else 140)
     left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
+    widest = _digits_width(alerts)
     texts = [
         (clean(a.title or "").replace("\n", " "), clean(a.message) or look.fallback)
         for a in alerts
@@ -366,7 +386,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
             icon_top = round(top + (row - tile) / 2)
             _paste_icon(image, alerts[index], _MARGIN, icon_top, tile, look)
         y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
-        _draw_time(draw, alerts[index].time, right, y, size, look)
+        _draw_time(image, alerts[index].time, right, y, size, widest, look)
         for line, font, fill in lines:
             _draw_lines(draw, [line], font, left, y, fill)
             y += size * _LINE
