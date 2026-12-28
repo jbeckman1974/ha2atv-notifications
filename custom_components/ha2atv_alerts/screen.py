@@ -183,15 +183,19 @@ class AlertScreen:
 
     async def async_preview(self, sample: str) -> bytes:
         """Draw sample alerts with the settings in use, without showing them."""
-        door = Alert(
-            self.words["door"],
-            self.words["security"] if sample == "one" else None,
-            "mdi:door-open",
-        )
-        alerts = [door]
+        # Nothing about doors, as tvOS adds "Someone is at the door" underneath.
         if sample == "list":
-            dryer = Alert(self.words["dryer"], icon="mdi:tumble-dryer")
-            alerts = [dryer, door, Alert(self.words["bins"], icon="mdi:trash-can")]
+            alerts = [
+                Alert(self.words["dryer"], icon="mdi:tumble-dryer"),
+                Alert(self.words["battery"], icon="mdi:battery-alert"),
+                Alert(self.words["bins"], icon="mdi:trash-can"),
+            ]
+        else:
+            alerts = [
+                Alert(
+                    self.words["washing"], self.words["laundry"], "mdi:washing-machine"
+                )
+            ]
         now = self._time_now()
         alerts = [replace(alert, time=now) for alert in alerts]
         image, _ = await self.hass.async_add_executor_job(
