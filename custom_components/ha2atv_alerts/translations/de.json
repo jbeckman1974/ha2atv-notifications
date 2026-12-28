@@ -54,7 +54,7 @@
       "fields": {
         "message": {
           "name": "Nachricht",
-          "description": "Etwa fünf Zeilen passen auf den Bildschirm."
+          "description": "Etwa vier Zeilen passen auf den Bildschirm."
         },
         "title": {
           "name": "Titel",

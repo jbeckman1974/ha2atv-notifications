@@ -85,7 +85,7 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 
 - **"Someone is at the door"** appears under every alert. Apple TV writes that line for all doorbells, and it can't be changed.
 - **Alerts sent close together** wait until the first has left the screen, then appear as a list of up to four.
-- **Long messages** are cut off after about five lines. The kept copy has the full text.
+- **Long messages** are cut off after about four lines. The kept copy has the full text.
 - **Emoji** are left out of the picture.
 - **Languages**: settings are in English, Dutch, French, German and Spanish. Messages can use the Latin, Greek or Cyrillic alphabet.
 - **Every Apple TV in the home** can show the alerts. Choose which ones in the notification settings on each Apple TV.

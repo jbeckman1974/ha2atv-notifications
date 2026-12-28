@@ -148,6 +148,7 @@ class AlertScreen:
             options.get(CONF_ICON_COLOR, "blue"),
             options.get(CONF_BACKGROUND, "dark"),
             self.words["new"],
+            self.words["heading"],
         )
         image, shown = await self.hass.async_add_executor_job(draw_alerts, alerts, look)
         await self.hass.async_add_executor_job(_replace, self._picture, image)

@@ -40,6 +40,7 @@ class Look:
     icon_size: int = 168
     icon_color: str = "blue"
     fallback: str = "New alert"
+    heading: str = "Home Assistant Notification:"
 
 
 TEXT_SIZES: dict[str, dict[str, int]] = {
@@ -77,6 +78,7 @@ def make_look(
     icon_color: str = "blue",
     background: str = "dark",
     fallback: str = "New alert",
+    heading: str = "Home Assistant Notification:",
 ) -> Look:
     """Return the look for the chosen options."""
     return Look(
@@ -85,6 +87,7 @@ def make_look(
         **BACKGROUNDS[background],
         icon_color=icon_color,
         fallback=fallback,
+        heading=heading,
     )
 
 
@@ -101,6 +104,8 @@ TILE_COLORS: dict[str, Color] = {
 }
 _MARGIN = 64
 _LINE = 1.16
+_TOP = 80  # The alerts start here, below the heading.
+_HEADING_SIZE = 44
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT, _BADGE_TOP = 1072, 590
@@ -266,9 +271,15 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
+def _draw_heading(draw: ImageDraw.ImageDraw, look: Look) -> None:
+    font = _font(_MEDIUM, _HEADING_SIZE)
+    _draw_lines(draw, [look.heading], font, _MARGIN, 50, look.time)
+
+
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
+    _draw_heading(draw, look)
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
@@ -279,14 +290,15 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    tall = HEIGHT - 2 * 48 - head - gap
+    start, bottom = _TOP + 24, HEIGHT - 40
+    tall = bottom - start - head - gap
     lines, font = _fit(message, path, wide, tall, largest)
     block = len(lines) * font.size * _LINE
-    if (HEIGHT + head + gap + block) / 2 > _BADGE_TOP:
+    if (start + bottom + head + gap + block) / 2 > _BADGE_TOP:
         lines, font = _fit(message, path, _BADGE_LEFT - _MARGIN, tall, largest)
         block = len(lines) * font.size * _LINE
     # Keep the top row and the words together, in the middle of the picture.
-    top = round((HEIGHT - head - gap - block) / 2)
+    top = round((start + bottom - head - gap - block) / 2)
     left = _MARGIN
     if icon:
         _paste_icon(image, alert, _MARGIN, top, icon, look)
@@ -309,9 +321,10 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     edge = 24
     count = len(alerts)
-    row = (HEIGHT - 2 * edge) / count
-    # Three rows sit a little higher, so the last time stays above Apple's badge.
-    first = 8 if count == 3 else edge
+    row = (HEIGHT - _TOP - edge) / count
+    if count == 3:
+        # Slightly lower rows keep the last time above Apple's badge.
+        row = 192
     tile = min(look.icon_size, round(row * 0.66))
     left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
@@ -339,8 +352,9 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
         return None
     image = _background(look)
     draw = ImageDraw.Draw(image)
+    _draw_heading(draw, look)
     for index, lines in enumerate(blocks):
-        top = first + index * row
+        top = _TOP + index * row
         if index:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
