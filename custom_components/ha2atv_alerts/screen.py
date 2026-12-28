@@ -67,9 +67,9 @@ class AlertScreen:
         else:
             self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
 
-    async def async_send(self, alert: Alert) -> None:
+    async def async_send(self, alert: Alert, *, keep_copy: bool = True) -> None:
         """Show an alert on the television, now or once the current one is over."""
-        if self.entry.options.get(CONF_KEEP_COPY, True):
+        if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
             persistent_notification.async_create(
                 self.hass, alert.message, alert.title or "TV alert"
             )

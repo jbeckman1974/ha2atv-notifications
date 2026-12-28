@@ -21,7 +21,7 @@ from .screen import AlertsConfigEntry, AlertScreen, remove_files
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.CAMERA, Platform.EVENT, Platform.NOTIFY]
+PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT, Platform.NOTIFY]
 
 SERVICE_SEND = "send"
 ATTR_MESSAGE = "message"

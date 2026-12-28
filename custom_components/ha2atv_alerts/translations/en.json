@@ -35,6 +35,11 @@
       "doorbell": {
         "name": "Doorbell"
       }
+    },
+    "button": {
+      "test_alert": {
+        "name": "Send a test alert"
+      }
     }
   },
   "services": {
