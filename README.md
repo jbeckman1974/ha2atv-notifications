@@ -2,9 +2,7 @@
 
 Home Assistant messages on Apple TV, over whatever is playing.
 
-![A film playing on Apple TV with a list of three alerts in the top right corner](docs/images/movie.jpg)
-
-![The Apple TV home screen with a laundry alert in the top right corner](docs/images/home-screen.jpg)
+![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 
 *Simulated screens.*
 
@@ -28,7 +26,12 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 
 1. In Home Assistant, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Alerts**.
 2. Select **Submit**.
-3. Open **Notifications** in Home Assistant. A HomeKit Pairing notification shows a QR code.
+3. Open **Notifications** at the bottom of the Home Assistant sidebar. A HomeKit Pairing notification shows a QR code.
+
+   <img src="docs/images/pairing.jpg" width="380" alt="The Notifications panel in Home Assistant with a HomeKit Pairing message, a setup code and a QR code">
+
+   *Example code. Scan the one in your own Home Assistant.*
+
 4. In the Home app on your iPhone, tap **+ > Add Accessory** and scan the code.
 5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
 6. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
