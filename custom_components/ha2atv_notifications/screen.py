@@ -24,6 +24,8 @@ from .categories import Categories
 from .const import (
     CLIP_TIMEOUT_SECONDS,
     CONF_BACKGROUND,
+    CONF_DOOR_NOTE,
+    CONF_DOOR_NOTE_TEXT,
     CONF_ICON_COLOR,
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
@@ -38,7 +40,7 @@ from .const import (
 )
 from .notifications import async_follow_notifications, async_keep_copy
 from .render import Look, draw_alerts, make_look
-from .words import words
+from .words import DOOR_NOTE, words
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -241,12 +243,16 @@ class AlertScreen:
 
     def _look(self) -> Look:
         options = self.entry.options
+        note = ""
+        if options.get(CONF_DOOR_NOTE, False):
+            note = options.get(CONF_DOOR_NOTE_TEXT) or DOOR_NOTE
         return make_look(
             options.get(CONF_TEXT_SIZE, "standard"),
             options.get(CONF_ICON_SIZE, "standard"),
             options.get(CONF_ICON_COLOR, "blue"),
             options.get(CONF_BACKGROUND, "dark"),
             self.words["new"],
+            note,
         )
 
     def _time_now(self) -> str | None:

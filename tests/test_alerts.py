@@ -4,7 +4,7 @@ from io import BytesIO
 from time import perf_counter
 import unittest
 
-from support import Alert, AlertQueue, render
+from support import Alert, AlertQueue, render, words
 from PIL import Image
 
 
@@ -183,6 +183,36 @@ class RenderTest(unittest.TestCase):
                 column = [image.convert("RGB").getpixel((left, y)) for y in range(image.height)]
             close = [p for p in column if all(abs(a - b) < 6 for a, b in zip(p, color))]
             self.assertGreater(len(close), 80, name)
+
+    def test_the_note_is_added_without_losing_a_message(self):
+        note = words.DOOR_NOTE
+        for text in render.TEXT_SIZES:
+            for icon in render.ICON_SIZES:
+                look = render.make_look(text, icon, note=note)
+                for some in ([Alert("Door", time="4:20")], [Alert("Door")] * 3, [Alert("Door")] * 4):
+                    with Image.open(BytesIO(render.draw_alerts(some, look)[0])) as image:
+                        self.assertTrue(400 <= image.height <= 720)
+                        self.assertEqual(image.height % 2, 0)
+        look = render.make_look(note=note)
+        self.assertEqual(render.draw_alerts([Alert("Door")] * 4, look)[1], 4)
+        # A message that needs the room is drawn as if there were no note.
+        for message in ("word " * 25, "word " * 200 + "…"):
+            long = [Alert(message, "Title")]
+            self.assertEqual(render.draw_alerts(long, look)[0], render.draw_alerts(long)[0])
+
+    def test_the_note_fits_two_lines_clear_of_the_badge(self):
+        font = render._font(render._MEDIUM, render._NOTE_SIZE)
+        for note in (words.DOOR_NOTE, "x" * 80, "word " * 16, "One line", "", "🧺"):
+            lines = render._note_lines(render.make_look(note=note))
+            self.assertLessEqual(len(lines), 2)
+            for line in lines:
+                right = render._NOTE_LEFT + font.getlength(line)
+                self.assertLess(right, render._BADGE_LEFT)
+        self.assertEqual(render._note_lines(render.make_look(note="🧺")), [])
+        self.assertEqual(
+            render._note_lines(render.make_look(note=words.DOOR_NOTE)),
+            ["Message from Home Assistant.", "Disregard the text below"],
+        )
 
     def test_huge_messages_are_drawn_quickly(self):
         for message in ("x" * 100_000, "word " * 100_000, "line\n" * 100_000):

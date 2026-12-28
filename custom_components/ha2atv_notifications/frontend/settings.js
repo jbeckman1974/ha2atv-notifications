@@ -7,6 +7,7 @@ const ROWS = [
   ["icon_color", "icon_color_note"],
   ["background"],
   ["time", "time_note"],
+  ["door_note", "door_note_note"],
   ["show_notifications", "show_notifications_note"],
   ["keep_copy", "keep_copy_note"],
 ];
@@ -112,6 +113,23 @@ const STYLE = `
   fieldset + fieldset { border-top: 1px solid var(--divider-color); }
   legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-weight: 500; }
   .segments, .swatches, .note { clear: both; }
+  .words { display: block; margin-top: 8px; }
+  .words[hidden] { display: none; }
+  .words input {
+    position: static;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--secondary-text-color);
+    border-radius: 10px;
+    background: var(--card-background-color, #fff);
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 16px;
+    opacity: 1;
+    cursor: text;
+  }
   .note { margin: 8px 0 0; font-size: 14px; color: var(--secondary-text-color); }
   .segments {
     display: flex;
@@ -366,11 +384,33 @@ class AlertsSettings extends HTMLElement {
       element("legend", { textContent: this.#text(setting) }),
       controls,
     );
+    if (setting === "door_note") row.append(this.#noteText(now));
     if (note) row.append(element("p", { className: "note", textContent: this.#text(note) }));
     row.addEventListener("change", (event) =>
       this.#save(setting, choices.find((value) => String(value) === event.target.value)),
     );
     return row;
+  }
+
+  /* The owner's own words. Left empty, it goes back to the ones it came with. */
+  #noteText(shown) {
+    const setting = "door_note_text";
+    const { text, longest } = this.data.door_note;
+    const input = element("input", {
+      type: "text",
+      name: setting,
+      value: this.data.settings[setting],
+      placeholder: text,
+      maxLength: longest,
+    });
+    input.setAttribute("aria-label", this.#text(setting));
+    input.addEventListener("change", (event) => {
+      event.stopPropagation();
+      input.value = input.value.trim() || text;
+      this.#save(setting, input.value);
+    });
+    this.noteText = element("label", { className: "words", hidden: !shown }, input);
+    return this.noteText;
   }
 
   #categories() {
@@ -442,13 +482,17 @@ class AlertsSettings extends HTMLElement {
       .then(() => this.#ask("save", { settings: { [setting]: value } }))
       .then(() => {
         this.data.settings[setting] = value;
+        if (setting === "door_note") this.noteText.hidden = !value;
         this.#redraw();
       })
       .catch((error) => {
         this.#fail(error, "failed");
         const kept = String(this.data.settings[setting]);
         for (const input of this.shadowRoot.querySelectorAll(`input[name="${setting}"]`))
-          input.checked = input.value === kept;
+          if (input.type === "text") {
+            // Words typed since then are still waiting to be saved.
+            if (input.value === value) input.value = kept;
+          } else input.checked = input.value === kept;
       });
   }
 

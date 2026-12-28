@@ -14,6 +14,8 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import (
     CONF_BACKGROUND,
+    CONF_DOOR_NOTE,
+    CONF_DOOR_NOTE_TEXT,
     CONF_ICON_COLOR,
     CONF_ICON_SIZE,
     CONF_KEEP_COPY,
@@ -21,23 +23,27 @@ from .const import (
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
+    MAX_DOOR_NOTE_LENGTH,
 )
 from .render import BACKGROUNDS, ICON_SIZES, TEXT_SIZES, TILE_COLORS
 from .screen import AlertScreen
+from .words import DOOR_NOTE
 
 _URL = f"/{DOMAIN}/settings.js"
 _FILE = Path(__file__).parent / "frontend" / "settings.js"
 
-# Every setting and its choices. The first choice is what a new setup uses.
+# Every setting and its choices. A new setup uses the first, unless NEW says otherwise.
 CHOICES: dict[str, list[Any]] = {
     CONF_TEXT_SIZE: list(TEXT_SIZES),
     CONF_ICON_SIZE: list(ICON_SIZES),
     CONF_ICON_COLOR: list(TILE_COLORS),
     CONF_BACKGROUND: list(BACKGROUNDS),
     CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
+    CONF_DOOR_NOTE: [True, False],
     CONF_SHOW_NOTIFICATIONS: [True, False],
     CONF_KEEP_COPY: [True, False],
 }
+NEW: dict[str, Any] = {CONF_DOOR_NOTE: False}
 
 
 async def async_setup_page(hass: HomeAssistant) -> None:
@@ -98,7 +104,14 @@ def _ws_settings(
     connection.send_result(
         msg["id"],
         {
-            "settings": {key: options.get(key, some[0]) for key, some in CHOICES.items()},
+            "settings": {
+                **{
+                    key: options.get(key, NEW.get(key, some[0]))
+                    for key, some in CHOICES.items()
+                },
+                CONF_DOOR_NOTE_TEXT: options.get(CONF_DOOR_NOTE_TEXT) or DOOR_NOTE,
+            },
+            "door_note": {"text": DOOR_NOTE, "longest": MAX_DOOR_NOTE_LENGTH},
             "choices": CHOICES,
             "categories": screen.categories.listing(),
             "colors": {
@@ -113,7 +126,10 @@ def _ws_settings(
     {
         probatio.Required("type"): f"{DOMAIN}/save",
         probatio.Required("settings"): {
-            probatio.Optional(key): probatio.In(some) for key, some in CHOICES.items()
+            **{probatio.Optional(key): probatio.In(some) for key, some in CHOICES.items()},
+            probatio.Optional(CONF_DOOR_NOTE_TEXT): probatio.All(
+                str, probatio.Length(max=MAX_DOOR_NOTE_LENGTH)
+            ),
         },
     }
 )

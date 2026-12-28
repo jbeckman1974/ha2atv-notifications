@@ -8,6 +8,14 @@ import unittest
 from support import PACKAGE, words
 
 
+# The owner wants the English settled first. Home Assistant shows English until then.
+NOT_TRANSLATED_YET = {
+    "/config_panel/door_note",
+    "/config_panel/door_note_note",
+    "/config_panel/door_note_text",
+}
+
+
 def keys(tree, path=""):
     """Return every key in a translation file, with its path."""
     if not isinstance(tree, dict):
@@ -24,7 +32,9 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(set(files), set(words.WORDS))
         for language, tree in files.items():
             with self.subTest(language):
-                self.assertEqual(keys(tree), keys(files["en"]))
+                self.assertEqual(
+                    keys(tree) | NOT_TRANSLATED_YET, keys(files["en"])
+                )
                 self.assertEqual(set(words.WORDS[language]), set(words.WORDS["en"]))
 
     def test_the_settings_page_uses_only_words_that_exist(self):
@@ -33,7 +43,7 @@ class WordsTest(unittest.TestCase):
         used = set(re.findall(r'"([a-z_]+)"', rows))
         used |= set(re.findall(r'#(?:text|say)\("([a-z0-9_]+)"', script))
         used |= set(re.findall(r'#fail\(error, "([a-z_]+)"', script))
-        used |= {"categories_note", "no_categories_note"}
+        used |= {"categories_note", "no_categories_note", "door_note_text"}
         used |= {"one_notification", "list", "on", "off", "sent", "waiting"}
         english = json.loads((Path(PACKAGE) / "translations" / "en.json").read_text())
         self.assertEqual(used, set(english["config_panel"]))

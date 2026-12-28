@@ -13,6 +13,8 @@ CONF_ICON_SIZE: Final = "icon_size"
 CONF_ICON_COLOR: Final = "icon_color"
 CONF_BACKGROUND: Final = "background"
 CONF_TIME: Final = "time"
+CONF_DOOR_NOTE: Final = "door_note"
+CONF_DOOR_NOTE_TEXT: Final = "door_note_text"
 CONF_HOMEKIT_ENTRY_ID: Final = "homekit_entry_id"
 
 # Apple TV showed the pop-up for 32 seconds when timed on tvOS 27.3. A second ring
@@ -29,5 +31,7 @@ TWELVE_HOUR_COUNTRIES: Final = frozenset(
 KEEP_WAITING_SECONDS: Final = 3600
 # A fault that fills Home Assistant's Notifications must not ring for hours.
 MAX_WAITING_NOTIFICATIONS: Final = 20
+# About as much as fits on the two lines the note may use.
+MAX_DOOR_NOTE_LENGTH: Final = 80
 CLIP_TIMEOUT_SECONDS: Final = 10
 HOMEKIT_FIRST_PORT: Final = 21100

@@ -52,7 +52,7 @@ You need Home Assistant 2026.12 or later, an Apple TV in the same Apple Home tha
 
 The two buttons use [my.home-assistant.io](https://www.home-assistant.io/integrations/my/), Home Assistant's own link service, to open the right page in your Home Assistant. Nothing is added until you confirm it there.
 
-1. **Install.** The button opens the [Marketplace](https://www.home-assistant.io/integrations/marketplace/) built into Home Assistant and offers to add HA2ATV Notifications from this GitHub page. The first time, Home Assistant asks you to accept a warning about Marketplace items. Select **Install**, then restart Home Assistant if it asks.
+1. **Install.** HA2ATV Notifications installs from this GitHub page. The button opens the [Marketplace](https://www.home-assistant.io/integrations/marketplace/) screen in your Home Assistant with that link filled in. The first time, Home Assistant asks you to accept a warning. Select **Install**, then restart Home Assistant if it asks.
 
    <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&amp;repository=ha2atv-notifications&amp;category=integration"><img src="docs/images/open-marketplace.svg" width="380" alt="Open the Marketplace, my.home-assistant.io/redirect/marketplace_repository"></a>
 
@@ -73,7 +73,7 @@ The two buttons use [my.home-assistant.io](https://www.home-assistant.io/integra
 <details>
 <summary>Install without the button</summary>
 
-**From the Marketplace**
+**With the GitHub link**
 
 1. In Home Assistant, go to **Settings > Marketplace** and select **Add from link**.
 2. Enter `https://github.com/nomi-digital/ha2atv-notifications` and select **Add**. If Home Assistant asks for a type, choose **Integration**.
@@ -182,6 +182,7 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 | Icon color | Blue, green, orange, red, purple or gray, for notifications without a color of their own |
 | Background | Dark, Black or Light |
 | Time | Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant. |
+| Explain the door message | On or off. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
 | Show Home Assistant notifications | On or off |
 | Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. |
 | Categories | A switch for each category your notifications have used |
@@ -210,7 +211,7 @@ Report a problem under [Issues](https://github.com/nomi-digital/ha2atv-notificat
 
 ## Update
 
-If you installed from the Marketplace, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
+If you installed with the button or the GitHub link, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
 
 ## Remove
 
