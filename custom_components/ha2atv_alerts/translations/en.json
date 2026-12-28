@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Show alerts on Apple TV",
-        "description": "HA2ATV Alerts adds a doorbell to Apple Home. Each message rings the doorbell and appears on Apple TV.\n\nNote: tvOS adds “Someone is at the door” to the lower section of all alerts.\n\nAfter setup, open Notifications in Home Assistant and scan the QR code with your iPhone or iPad.\n\n[Your dashboards on Apple TV, with HA2ATV]({ha2atv_url})",
+        "description": "HA2ATV Alerts adds a virtual doorbell to Apple Home. Each message rings the doorbell and appears on Apple TV.\n\nNote: tvOS adds “Someone is at the door” to the lower section of all alerts.\n\nAfter setup, open Notifications in Home Assistant and scan the QR code with your iPhone or iPad.\n\n[Your dashboards on Apple TV, with HA2ATV]({ha2atv_url})",
         "data": {
           "add_to_home": "Add the doorbell to Apple Home",
           "show_notifications": "Show Home Assistant notifications",

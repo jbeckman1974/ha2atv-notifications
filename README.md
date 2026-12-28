@@ -14,22 +14,22 @@ Version 0.1.0 · [MIT License](LICENSE) · Home Assistant 2026.12 or later · Ma
 
 ## How it works
 
-Apple TV shows a notification when a doorbell rings in Apple Home. HA2ATV Alerts adds a doorbell named TV alerts and rings it for each alert, with the alert as its camera picture. Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) carries it to Apple Home. The Apple TV integration is not involved.
+Apple TV shows a notification when a doorbell rings in Apple Home. HA2ATV Alerts adds a virtual doorbell named TV alerts and rings it for each alert, with the alert as its camera picture. Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) carries it to Apple Home. The Apple TV integration is not involved.
 
 > [!WARNING]
 > Do not rely on HA2ATV Alerts for smoke, carbon monoxide, security or medical alarms. Alerts can be delayed or missed.
 
 ### What it adds to your system
 
-- **Home Assistant:** a device named TV alerts with a camera, a doorbell, a notify entity and a **Send a test alert** button, plus a settings page.
+- **Home Assistant:** a device named TV alerts with a camera, a virtual doorbell, a notify entity and a **Send a test alert** button, plus a settings page.
 - **HomeKit Bridge:** one entry that offers that camera, and nothing else, to Apple Home on port 21100 or the next free port.
-- **Apple Home:** a doorbell camera named TV alerts.
+- **Apple Home:** a virtual doorbell camera named TV alerts.
 - **Storage:** Home Assistant's private `.storage` folder holds the latest alert picture, a short video of it for the camera's live view, alerts still waiting to be shown and the category switches.
 - **Network:** alerts pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
 
 It uses the HomeKit Bridge and FFmpeg integrations that come with Home Assistant.
 
-### What follows from the doorbell
+### What follows from the virtual doorbell
 
 - tvOS adds "Someone is at the door" to the lower section of all alerts. That line can't be changed.
 - iPhone, iPad and Mac may show each alert as a doorbell notification, for everyone who shares your home. You can [mute them](#mute-alerts-on-other-devices).
