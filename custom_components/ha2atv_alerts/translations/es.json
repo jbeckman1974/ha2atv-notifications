@@ -29,7 +29,7 @@
     "categories": "Categorías",
     "categories_note": "Los avisos sin categoría se muestran siempre",
     "no_categories": "Aún no hay categorías",
-    "no_categories_note": "Añade una categoría a un aviso en una automatización. Aparecerá aquí después del primer aviso.",
+    "no_categories_note": "Asigna una categoría a una automatización en Home Assistant. Aparecerá aquí después de su primer aviso.",
     "preview": "Vista previa",
     "one_alert": "Un aviso",
     "list": "Lista",
@@ -77,7 +77,7 @@
         },
         "category": {
           "name": "Categoría",
-          "description": "Las categorías se pueden desactivar en los ajustes de los avisos."
+          "description": "Si se deja vacío, se usa la categoría de la automatización."
         },
         "color": {
           "name": "Color del icono",

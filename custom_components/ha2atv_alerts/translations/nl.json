@@ -29,7 +29,7 @@
     "categories": "Categorieën",
     "categories_note": "Meldingen zonder categorie verschijnen altijd",
     "no_categories": "Nog geen categorieën",
-    "no_categories_note": "Geef een melding in een automatisering een categorie. Na de eerste melding staat die hier.",
+    "no_categories_note": "Geef een automatisering in Home Assistant een categorie. Na de eerste melding staat die hier.",
     "preview": "Voorbeeld",
     "one_alert": "Eén melding",
     "list": "Lijst",
@@ -77,7 +77,7 @@
         },
         "category": {
           "name": "Categorie",
-          "description": "Je kunt categorieën uitzetten in de instellingen van de meldingen."
+          "description": "Zonder keuze geldt de categorie van de automatisering."
         },
         "color": {
           "name": "Pictogramkleur",

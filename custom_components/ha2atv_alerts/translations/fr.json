@@ -29,7 +29,7 @@
     "categories": "Catégories",
     "categories_note": "Les alertes sans catégorie s’affichent toujours",
     "no_categories": "Aucune catégorie pour le moment",
-    "no_categories_note": "Ajoutez une catégorie à une alerte dans une automatisation. Elle apparaît ici après la première alerte.",
+    "no_categories_note": "Attribuez une catégorie à une automatisation dans Home Assistant. Elle apparaît ici après sa première alerte.",
     "preview": "Aperçu",
     "one_alert": "Une alerte",
     "list": "Liste",
@@ -77,7 +77,7 @@
         },
         "category": {
           "name": "Catégorie",
-          "description": "Les catégories peuvent être désactivées dans les paramètres des alertes."
+          "description": "La catégorie de l’automatisation s’applique si ce champ est vide."
         },
         "color": {
           "name": "Couleur de l’icône",

@@ -15,6 +15,7 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
 from .alert_queue import Alert
+from .automations import async_follow_automations
 from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
 from .page import async_add_page, async_setup_page, remove_page
 from .render import TILE_COLORS
@@ -56,12 +57,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                         color=call.data.get(ATTR_COLOR),
                     ),
                     category=call.data.get(ATTR_CATEGORY),
+                    context=call.context,
                 )
                 return
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="not_set_up"
         )
 
+    async_follow_automations(hass)
     hass.services.async_register(DOMAIN, SERVICE_SEND, _async_send, SEND_SCHEMA)
     await async_setup_page(hass)
     return True

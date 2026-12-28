@@ -39,18 +39,39 @@ class Categories:
             for _, some in sorted(self._known.items())
         ]
 
-    def use(self, name: str) -> tuple[bool, bool]:
-        """Note a category; return whether it may show and whether to save."""
+    def use(self, name: str, source: str | None = None) -> tuple[bool, bool]:
+        """Note a category; return whether it may show and whether to save.
+
+        `source` is the id of Home Assistant's own category, if it is one. It keeps
+        the switch as it was when the category gets a new name.
+        """
         name = _tidy(name)
         if not name:
             return True, False
         today = self._day()
-        known = self._known.get(name.casefold())
+        key = name.casefold()
+        old = next(
+            (
+                other
+                for other, some in self._known.items()
+                if source and some.get("source") == source and other != key
+            ),
+            None,
+        )
+        if old is not None:
+            renamed = self._known.pop(old)
+            self._known.setdefault(key, {**renamed, "name": name})
+        known = self._known.get(key)
         if known is None:
-            known = self._known[name.casefold()] = {"name": name, "on": True, "used": today}
+            known = self._known[key] = {"name": name, "on": True, "used": today}
+            if source:
+                known["source"] = source
             self._forget_old()
             return True, True
-        changed = known["used"] != today
+        changed = old is not None or known["used"] != today
+        if source and (known.get("source"), known["name"]) != (source, name):
+            known.update(source=source, name=name)
+            changed = True
         known["used"] = today
         return known["on"], changed
 

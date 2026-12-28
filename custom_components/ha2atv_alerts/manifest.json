@@ -1,9 +1,22 @@
 {
   "domain": "ha2atv_alerts",
   "name": "HA2ATV Alerts",
-  "codeowners": ["@rkvlau"],
+  "after_dependencies": [
+    "automation"
+  ],
+  "codeowners": [
+    "@rkvlau"
+  ],
   "config_flow": true,
-  "dependencies": ["ffmpeg", "frontend", "homekit", "http", "panel_custom", "persistent_notification", "websocket_api"],
+  "dependencies": [
+    "ffmpeg",
+    "frontend",
+    "homekit",
+    "http",
+    "panel_custom",
+    "persistent_notification",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/nomi-digital/ha2atv-alerts",
   "integration_type": "service",
   "iot_class": "calculated",

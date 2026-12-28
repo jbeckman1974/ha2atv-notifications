@@ -26,4 +26,4 @@ class AlertNotify(AlertsEntity, NotifyEntity):
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:
         """Show a message."""
-        await self.screen.async_send(Alert(message, title))
+        await self.screen.async_send(Alert(message, title), context=self._context)

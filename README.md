@@ -88,19 +88,12 @@ actions:
 
 ### Choose which alerts reach the TV
 
-Give alerts a category, with any name you like:
-
-```yaml
-action: ha2atv_alerts.send
-data:
-  title: Laundry
-  message: The washing is done
-  category: Laundry
-```
+Alerts use the categories you give your automations in Home Assistant. To set one, go to **Settings > Automations & scenes**, open the menu beside an automation and choose **Assign category**.
 
 After its first alert, each category has a switch in the settings. Switch one off to keep its alerts off the TV. Their copies still go to Home Assistant's Notifications if **Keep a copy in Home Assistant** is on.
 
-- Alerts without a category always show. That includes alerts sent with `notify.send_message`, which has no category.
+- Alerts without a category always show.
+- An alert can have a category of its own, which replaces the automation's. Add `category: Laundry` to its `data`.
 - Capital letters make no difference: "Laundry" and "laundry" are one category.
 - A category that is on leaves the list after 90 days without an alert. One that is off stays.
 

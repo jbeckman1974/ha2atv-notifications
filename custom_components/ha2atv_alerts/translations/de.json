@@ -29,7 +29,7 @@
     "categories": "Kategorien",
     "categories_note": "Meldungen ohne Kategorie erscheinen immer",
     "no_categories": "Noch keine Kategorien",
-    "no_categories_note": "Einer Meldung in einer Automation eine Kategorie geben. Nach der ersten Meldung erscheint sie hier.",
+    "no_categories_note": "In Home Assistant einer Automation eine Kategorie geben. Nach ihrer ersten Meldung erscheint die Kategorie hier.",
     "preview": "Vorschau",
     "one_alert": "Eine Meldung",
     "list": "Liste",
@@ -77,7 +77,7 @@
         },
         "category": {
           "name": "Kategorie",
-          "description": "Kategorien lassen sich in den Einstellungen der TV-Meldungen ausschalten."
+          "description": "Ohne Angabe gilt die Kategorie der Automation."
         },
         "color": {
           "name": "Symbolfarbe",

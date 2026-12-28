@@ -62,6 +62,26 @@ class CategoriesTest(unittest.TestCase):
         self.assertTrue(self.some.switch(self.names()[0], False))
         self.assertFalse(self.some.use("x" * 500)[0])
 
+    def test_a_new_name_in_home_assistant_keeps_the_switch(self):
+        self.some.use("Laundry", "id1")
+        self.some.switch("Laundry", False)
+        self.assertEqual(self.some.use("Washing", "id1"), (False, True))
+        self.assertEqual(self.some.listing(), [{"name": "Washing", "on": False}])
+        self.assertEqual(self.some.use("Washing", "id1"), (False, False))
+
+    def test_a_new_name_that_is_taken_follows_that_switch(self):
+        self.some.use("Laundry", "id1")
+        self.some.use("Washing")
+        self.some.switch("Washing", False)
+        self.assertFalse(self.some.use("Washing", "id1")[0])
+        self.assertEqual(self.names(), ["Washing"])
+
+    def test_typed_and_home_assistant_names_share_a_switch(self):
+        self.some.use("laundry")
+        self.some.switch("laundry", False)
+        self.assertFalse(self.some.use("Laundry", "id1")[0])
+        self.assertEqual(self.names(), ["Laundry"])
+
     def test_they_survive_a_restart(self):
         self.some.use("Laundry")
         self.some.switch("Laundry", False)

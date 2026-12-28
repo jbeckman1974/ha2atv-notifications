@@ -12,7 +12,7 @@ from typing import Any
 from homeassistant.components import persistent_notification
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
@@ -20,6 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .alert_queue import Alert, AlertQueue
+from .automations import automation_category
 from .categories import Categories
 from .const import (
     CLIP_TIMEOUT_SECONDS,
@@ -106,18 +107,28 @@ class AlertScreen:
         self.entry.async_on_unload(async_at_started(self.hass, _resume))
 
     async def async_send(
-        self, alert: Alert, *, keep_copy: bool = True, category: str | None = None
+        self,
+        alert: Alert,
+        *,
+        keep_copy: bool = True,
+        category: str | None = None,
+        context: Context | None = None,
     ) -> None:
         """Show an alert on the television, now or once the current one is over.
 
-        An alert whose category is off only leaves a copy.
+        An alert whose category is off only leaves a copy. Without a category of its
+        own, an alert has the one its automation has in Home Assistant.
         """
         if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
             persistent_notification.async_create(
                 self.hass, alert.message, alert.title or self.words["new"]
             )
+        source = None
+        if not (category and category.strip()):
+            found = automation_category(self.hass, context)
+            category, source = found or (None, None)
         if category:
-            wanted, changed = self.categories.use(category)
+            wanted, changed = self.categories.use(category, source)
             if changed:
                 self._categories_store.async_delay_save(self.categories.data, 1)
             if not wanted:
