@@ -1,0 +1,74 @@
+"""Categories must never hide an alert the person did not switch off."""
+
+import unittest
+
+from support import categories
+
+
+class CategoriesTest(unittest.TestCase):
+    """The switches on the settings page."""
+
+    def setUp(self):
+        self.today = 1000
+        self.some = categories.Categories(lambda: self.today)
+
+    def names(self):
+        return [row["name"] for row in self.some.listing()]
+
+    def test_a_new_category_shows_and_is_listed(self):
+        self.assertEqual(self.some.use("Laundry"), (True, True))
+        self.assertEqual(self.some.listing(), [{"name": "Laundry", "on": True}])
+
+    def test_capitals_and_spaces_make_no_difference(self):
+        self.some.use("Front  Door ")
+        self.assertTrue(self.some.switch("front door", False))
+        self.assertEqual(self.some.use("FRONT DOOR"), (False, False))
+        self.assertEqual(self.names(), ["Front Door"])
+
+    def test_no_name_always_shows(self):
+        self.assertEqual(self.some.use("  \n"), (True, False))
+        self.assertEqual(self.names(), [])
+
+    def test_unknown_category_cannot_be_switched(self):
+        self.assertFalse(self.some.switch("Laundry", False))
+
+    def test_it_is_saved_once_a_day(self):
+        self.some.use("Laundry")
+        self.assertEqual(self.some.use("Laundry"), (True, False))
+        self.today += 1
+        self.assertEqual(self.some.use("Laundry"), (True, True))
+
+    def test_old_ones_leave_unless_they_are_off(self):
+        self.some.use("Old")
+        self.some.use("Off")
+        self.some.switch("Off", False)
+        self.today += categories.KEEP_DAYS
+        self.assertEqual(self.names(), ["Off", "Old"])
+        self.today += 1
+        self.assertEqual(self.names(), ["Off"])
+        self.assertEqual(self.some.use("Off")[0], False)
+
+    def test_a_name_made_new_each_time_cannot_fill_the_list(self):
+        self.some.use("Off")
+        self.some.switch("Off", False)
+        for number in range(categories.MAX_CATEGORIES * 2):
+            self.assertTrue(self.some.use(f"At {number}")[0])
+        self.assertEqual(len(self.names()), categories.MAX_CATEGORIES)
+        self.assertIn("Off", self.names())
+        self.assertIn(f"At {number}", self.names())
+
+    def test_long_names_are_cut_the_same_way_each_time(self):
+        self.some.use("x" * 500)
+        self.assertTrue(self.some.switch(self.names()[0], False))
+        self.assertFalse(self.some.use("x" * 500)[0])
+
+    def test_they_survive_a_restart(self):
+        self.some.use("Laundry")
+        self.some.switch("Laundry", False)
+        again = categories.Categories(lambda: self.today)
+        again.load(self.some.data())
+        self.assertFalse(again.use("laundry")[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

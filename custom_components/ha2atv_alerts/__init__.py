@@ -18,7 +18,7 @@ from .alert_queue import Alert
 from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
 from .page import async_add_page, async_setup_page, remove_page
 from .render import TILE_COLORS
-from .screen import AlertsConfigEntry, AlertScreen, remove_files, waiting_store
+from .screen import AlertsConfigEntry, AlertScreen, categories_store, remove_files, waiting_store
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,12 +29,14 @@ SERVICE_SEND = "send"
 ATTR_MESSAGE = "message"
 ATTR_TITLE = "title"
 ATTR_COLOR = "color"
+ATTR_CATEGORY = "category"
 SEND_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_MESSAGE): cv.string,
         probatio.Optional(ATTR_TITLE): cv.string,
         probatio.Optional(ATTR_COLOR): probatio.In(TILE_COLORS),
         probatio.Optional(CONF_ICON): cv.icon,
+        probatio.Optional(ATTR_CATEGORY): cv.string,
     }
 )
 
@@ -52,7 +54,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                         call.data.get(ATTR_TITLE),
                         call.data.get(CONF_ICON),
                         color=call.data.get(ATTR_COLOR),
-                    )
+                    ),
+                    category=call.data.get(ATTR_CATEGORY),
                 )
                 return
         raise ServiceValidationError(
@@ -91,6 +94,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> N
     if homekit_id and hass.config_entries.async_get_entry(homekit_id):
         await hass.config_entries.async_remove(homekit_id)
     await waiting_store(hass).async_remove()
+    await categories_store(hass).async_remove()
     await hass.async_add_executor_job(remove_files, hass)
 
 

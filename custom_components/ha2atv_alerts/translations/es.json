@@ -26,6 +26,10 @@
     "icon_color_note": "Para avisos sin color propio",
     "time_note": "Automático sigue el país configurado en Home Assistant",
     "keep_copy_note": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV",
+    "categories": "Categorías",
+    "categories_note": "Los avisos sin categoría se muestran siempre",
+    "no_categories": "Aún no hay categorías",
+    "no_categories_note": "Añade una categoría a un aviso en una automatización. Aparecerá aquí después del primer aviso.",
     "preview": "Vista previa",
     "one_alert": "Un aviso",
     "list": "Lista",
@@ -70,6 +74,10 @@
         "icon": {
           "name": "Icono",
           "description": "Si se deja vacío, aparece el icono de HA2ATV."
+        },
+        "category": {
+          "name": "Categoría",
+          "description": "Las categorías se pueden desactivar en los ajustes de los avisos."
         },
         "color": {
           "name": "Color del icono",

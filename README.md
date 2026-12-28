@@ -59,7 +59,9 @@ data:
   color: green
 ```
 
-`title`, `icon` and `color` are optional. Colors are blue, green, orange, red, purple and gray. The standard `notify.send_message` action also works, with a title and a message.
+Only alerts you send this way appear on the TV. Other Home Assistant notifications stay in Home Assistant.
+
+`title`, `icon`, `color` and `category` are optional. Colors are blue, green, orange, red, purple and gray. The standard `notify.send_message` action also works, with a title and a message.
 
 ### Send only while the TV is playing
 
@@ -84,6 +86,24 @@ actions:
       icon: mdi:washing-machine
 ```
 
+### Choose which alerts reach the TV
+
+Give alerts a category, with any name you like:
+
+```yaml
+action: ha2atv_alerts.send
+data:
+  title: Laundry
+  message: The washing is done
+  category: Laundry
+```
+
+After its first alert, each category has a switch in the settings. Switch one off to keep its alerts off the TV. Their copies still go to Home Assistant's Notifications if **Keep a copy in Home Assistant** is on.
+
+- Alerts without a category always show. That includes alerts sent with `notify.send_message`, which has no category.
+- Capital letters make no difference: "Laundry" and "laundry" are one category.
+- A category that is on leaves the list after 90 days without an alert. One that is off stays.
+
 ## Settings
 
 Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**. A preview shows each choice as you make it, and the next alert uses it.
@@ -94,6 +114,7 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 - **Background**: Dark, Black or Light
 - **Time**: Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant
 - **Keep a copy in Home Assistant**: copies stay in Notifications until dismissed
+- **Categories**: a switch for each category your alerts use
 
 ## Safety
 

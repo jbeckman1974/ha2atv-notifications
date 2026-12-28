@@ -136,6 +136,47 @@ const STYLE = `
     box-shadow: inset 0 0 0 2px var(--primary-color);
     font-weight: 500;
   }
+  .switches, .none { clear: both; }
+  .none { margin: 0; font-size: 14px; }
+  .switches label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .switches label + label { border-top: 1px solid var(--divider-color); }
+  .switches input { width: 100%; height: 100%; }
+  .switches b { min-width: 0; padding: 4px 0; font-weight: 400; overflow-wrap: anywhere; }
+  .switches span {
+    position: relative;
+    order: 1;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--secondary-background-color);
+    box-shadow: inset 0 0 0 2px var(--secondary-text-color);
+  }
+  .switches span::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 6px;
+    top: 6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--secondary-text-color);
+  }
+  .switches input:checked + span { background: var(--primary-color); box-shadow: none; }
+  .switches input:checked + span::after {
+    inset-inline-start: 21px;
+    top: 4px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+  }
   .swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -4px; }
   .swatches label { width: 44px; height: 44px; padding: 4px; }
   .swatches input { width: 44px; height: 44px; }
@@ -286,6 +327,7 @@ class AlertsSettings extends HTMLElement {
     );
     const settings = element("section", { className: "card" });
     for (const [setting, note] of ROWS) settings.append(this.#row(setting, note));
+    settings.append(this.#categories());
 
     page.append(
       element("header", {}, back, element("h1", { textContent: this.#text("title") })),
@@ -328,6 +370,41 @@ class AlertsSettings extends HTMLElement {
       this.#save(setting, choices.find((value) => String(value) === event.target.value)),
     );
     return row;
+  }
+
+  #categories() {
+    const row = element(
+      "fieldset",
+      {},
+      element("legend", { textContent: this.#text("categories") }),
+    );
+    const some = this.data.categories;
+    if (some.length) {
+      const list = element("div", { className: "switches" });
+      for (const { name, on } of some) {
+        const input = element("input", { type: "checkbox", checked: on });
+        input.setAttribute("role", "switch");
+        input.addEventListener("change", () => this.#switch(name, input));
+        list.append(element("label", {}, input, element("span"), element("b", { textContent: name })));
+      }
+      row.append(list);
+    } else {
+      row.append(element("p", { className: "none", textContent: this.#text("no_categories") }));
+    }
+    const note = this.#text(some.length ? "categories_note" : "no_categories_note");
+    row.append(element("p", { className: "note", textContent: note }));
+    return row;
+  }
+
+  #switch(name, input) {
+    const on = input.checked;
+    this.#say("");
+    this.#saving = this.#saving
+      .then(() => this.#ask("category", { name, on }))
+      .catch((error) => {
+        this.#fail(error, "failed");
+        input.checked = !on;
+      });
   }
 
   #segments(name, choices, now, label) {

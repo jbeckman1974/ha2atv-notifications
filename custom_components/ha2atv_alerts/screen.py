@@ -20,6 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .alert_queue import Alert, AlertQueue
+from .categories import Categories
 from .const import (
     CLIP_TIMEOUT_SECONDS,
     CONF_BACKGROUND,
@@ -51,6 +52,11 @@ def waiting_store(hass: HomeAssistant) -> Store[list[dict[str, Any]]]:
     return Store(hass, 1, f"{DOMAIN}.waiting", private=True)
 
 
+def categories_store(hass: HomeAssistant) -> Store[dict[str, dict[str, Any]]]:
+    """Return where the categories and their switches are kept."""
+    return Store(hass, 1, f"{DOMAIN}.categories", private=True)
+
+
 def _replace(path: Path, data: bytes, outdated: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     new = path.with_suffix(".new")
@@ -76,6 +82,8 @@ class AlertScreen:
         self._has_clip = False
         self._drawing = asyncio.Lock()
         self._store = waiting_store(hass)
+        self._categories_store = categories_store(hass)
+        self.categories = Categories(lambda: dt_util.now().toordinal())
         self._queue = AlertQueue(self._async_show, self._call_later, self._run)
 
     async def async_start(self) -> None:
@@ -85,6 +93,7 @@ class AlertScreen:
             await self._async_draw([Alert(self.words["first"], self.words["first_title"])])
         else:
             self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
+        self.categories.load(await self._categories_store.async_load() or {})
         oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
         saved = [Alert(**alert) for alert in await self._store.async_load() or []]
         self._queue.restore([alert for alert in saved if alert.sent > oldest])
@@ -96,16 +105,34 @@ class AlertScreen:
         # HomeKit only listens for the bell once Home Assistant has started.
         self.entry.async_on_unload(async_at_started(self.hass, _resume))
 
-    async def async_send(self, alert: Alert, *, keep_copy: bool = True) -> None:
-        """Show an alert on the television, now or once the current one is over."""
+    async def async_send(
+        self, alert: Alert, *, keep_copy: bool = True, category: str | None = None
+    ) -> None:
+        """Show an alert on the television, now or once the current one is over.
+
+        An alert whose category is off only leaves a copy.
+        """
         if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
             persistent_notification.async_create(
                 self.hass, alert.message, alert.title or self.words["new"]
             )
+        if category:
+            wanted, changed = self.categories.use(category)
+            if changed:
+                self._categories_store.async_delay_save(self.categories.data, 1)
+            if not wanted:
+                return
         sent = dt_util.utcnow().timestamp()
         alert = replace(alert, time=self._time_now(), sent=sent)
         self._save_waiting()
         await self._queue.async_add(alert)
+
+    async def async_switch_category(self, name: str, on: bool) -> bool:
+        """Turn a category on or off; return False if there is no such category."""
+        if not self.categories.switch(name, on):
+            return False
+        await self._categories_store.async_save(self.categories.data())
+        return True
 
     async def async_send_test(self) -> None:
         """Send a test alert. No copy is kept, as there is nothing to catch up on."""
@@ -146,6 +173,7 @@ class AlertScreen:
         self._queue.stop()
         async with self._drawing:
             await self._store.async_save(self._waiting())
+            await self._categories_store.async_save(self.categories.data())
 
     def _waiting(self) -> list[dict[str, Any]]:
         return [asdict(alert) for alert in self._queue.waiting]

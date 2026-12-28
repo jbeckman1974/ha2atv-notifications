@@ -26,6 +26,10 @@
     "icon_color_note": "For alerts without a color of their own",
     "time_note": "Automatic follows the country set in Home Assistant",
     "keep_copy_note": "Copies stay in Notifications until dismissed, and appear in HA2ATV",
+    "categories": "Categories",
+    "categories_note": "Alerts without a category always show",
+    "no_categories": "No categories yet",
+    "no_categories_note": "Add a category to an alert in an automation. It appears here after the first alert.",
     "preview": "Preview",
     "one_alert": "One alert",
     "list": "List",
@@ -70,6 +74,10 @@
         "icon": {
           "name": "Icon",
           "description": "The HA2ATV icon appears if left empty."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Categories can be switched off in the TV alerts settings."
         },
         "color": {
           "name": "Icon color",

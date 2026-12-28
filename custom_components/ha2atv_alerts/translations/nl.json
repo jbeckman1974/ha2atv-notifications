@@ -26,6 +26,10 @@
     "icon_color_note": "Voor meldingen zonder eigen kleur",
     "time_note": "Automatisch volgt het land in Home Assistant",
     "keep_copy_note": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV",
+    "categories": "Categorieën",
+    "categories_note": "Meldingen zonder categorie verschijnen altijd",
+    "no_categories": "Nog geen categorieën",
+    "no_categories_note": "Geef een melding in een automatisering een categorie. Na de eerste melding staat die hier.",
     "preview": "Voorbeeld",
     "one_alert": "Eén melding",
     "list": "Lijst",
@@ -70,6 +74,10 @@
         "icon": {
           "name": "Pictogram",
           "description": "Zonder keuze verschijnt het HA2ATV-pictogram."
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Je kunt categorieën uitzetten in de instellingen van de meldingen."
         },
         "color": {
           "name": "Pictogramkleur",

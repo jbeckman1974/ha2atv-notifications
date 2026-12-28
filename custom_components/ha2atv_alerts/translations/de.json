@@ -26,6 +26,10 @@
     "icon_color_note": "Gilt für Meldungen ohne eigene Farbe",
     "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
     "keep_copy_note": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV",
+    "categories": "Kategorien",
+    "categories_note": "Meldungen ohne Kategorie erscheinen immer",
+    "no_categories": "Noch keine Kategorien",
+    "no_categories_note": "Einer Meldung in einer Automation eine Kategorie geben. Nach der ersten Meldung erscheint sie hier.",
     "preview": "Vorschau",
     "one_alert": "Eine Meldung",
     "list": "Liste",
@@ -70,6 +74,10 @@
         "icon": {
           "name": "Symbol",
           "description": "Ohne Auswahl erscheint das HA2ATV-Symbol."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Kategorien lassen sich in den Einstellungen der TV-Meldungen ausschalten."
         },
         "color": {
           "name": "Symbolfarbe",

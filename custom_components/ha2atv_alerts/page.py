@@ -45,6 +45,7 @@ async def async_setup_page(hass: HomeAssistant) -> None:
     )
     websocket_api.async_register_command(hass, _ws_settings)
     websocket_api.async_register_command(hass, _ws_save)
+    websocket_api.async_register_command(hass, _ws_category)
     websocket_api.async_register_command(hass, _ws_preview)
     websocket_api.async_register_command(hass, _ws_test)
 
@@ -97,6 +98,7 @@ def _ws_settings(
         {
             "settings": {key: options.get(key, some[0]) for key, some in CHOICES.items()},
             "choices": CHOICES,
+            "categories": screen.categories.listing(),
             "colors": {
                 name: f"#{red:02x}{green:02x}{blue:02x}"
                 for name, (red, green, blue) in TILE_COLORS.items()
@@ -125,6 +127,27 @@ def _ws_save(
         screen.entry, options={**screen.entry.options, **msg["settings"]}
     )
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/category",
+        probatio.Required("name"): str,
+        probatio.Required("on"): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_category(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Turn a category on or off."""
+    if (screen := _screen(hass, connection, msg)) is None:
+        return
+    if await screen.async_switch_category(msg["name"], msg["on"]):
+        connection.send_result(msg["id"])
+    else:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such category")
 
 
 @websocket_api.websocket_command(
