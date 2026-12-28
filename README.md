@@ -14,7 +14,11 @@ Version 0.1.0 · [MIT License](LICENSE) · Home Assistant 2026.12 or later · Ma
 
 ## How it works
 
-Apple TV shows a notification when a doorbell rings in Apple Home. HA2ATV Notifications adds the HA2ATV virtual doorbell to Apple Home and rings it for each message, with the message as its camera picture. Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) carries it to Apple Home. The Apple TV integration is not involved.
+Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home. This underused feature works only with doorbell cameras.
+
+The HA2ATV virtual doorbell opens it up to Home Assistant's [built-in notifications](https://www.home-assistant.io/integrations/persistent_notification/) and your automations. It rings for each message and shows the message as its camera picture.
+
+Home Assistant's own [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) passes each message to Apple Home on your network, with no cloud relay. The Apple TV integration is not involved.
 
 > [!WARNING]
 > Do not rely on HA2ATV Notifications for smoke, carbon monoxide, security or medical alarms. Notifications can be delayed or missed.
