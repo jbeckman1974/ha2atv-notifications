@@ -319,7 +319,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     count = len(alerts)
     # Where the list starts and how tall each row is. Three rows end high enough
     # for the last time to stay above Apple's badge.
-    first, row = {2: (24, 336), 3: (8, 222), 4: (24, 168)}[count]
+    first, row = {2: (24, 336), 3: (40, 210), 4: (24, 168)}[count]
     tile = min(look.icon_size, round(row * 0.66))
     left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
