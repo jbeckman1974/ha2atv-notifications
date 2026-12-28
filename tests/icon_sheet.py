@@ -3,7 +3,7 @@
 import json
 import sys
 
-from support import render
+from support import Alert, render
 from PIL import Image
 
 mdi = sys.modules["alerts_under_test.mdi"]
@@ -13,7 +13,8 @@ mailbox cctv smoke-detector-alert pool robot-vacuum coffee stove weather-lightni
 home-assistant cog printer-3d dog baby-carriage sprinkler solar-power snowflake-alert""".split()
 sheet = Image.new("RGB", (8 * 150, 4 * 150), (40, 40, 44))
 for index, name in enumerate(names):
-    render._paste_icon(sheet, f"mdi:{name}", 11 + index % 8 * 150, 11 + index // 8 * 150, 128)
+    left, top = 11 + index % 8 * 150, 11 + index // 8 * 150
+    render._paste_icon(sheet, Alert("", icon=f"mdi:{name}"), left, top, 128, render.Look())
 sheet.save(sys.argv[1])
 total = bad = 0
 folder = mdi._icon_folder()

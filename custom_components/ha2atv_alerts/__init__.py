@@ -18,7 +18,7 @@ from .alert_queue import Alert
 from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
 from .page import async_add_page, async_setup_page, remove_page
 from .render import TILE_COLORS
-from .screen import AlertsConfigEntry, AlertScreen, remove_files
+from .screen import AlertsConfigEntry, AlertScreen, remove_files, waiting_store
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,7 +69,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bo
     screen = AlertScreen(hass, entry)
     await screen.async_start()
     entry.runtime_data = screen
-    entry.async_on_unload(screen.async_stop)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_add_page(hass)
     if entry.data.get(CONF_ADD_TO_HOME) and CONF_HOMEKIT_ENTRY_ID not in entry.data:
@@ -79,6 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bool:
     """Take the pretend doorbell away."""
+    await entry.runtime_data.async_close()
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     remove_page(hass)
@@ -90,6 +90,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> N
     homekit_id = entry.data.get(CONF_HOMEKIT_ENTRY_ID)
     if homekit_id and hass.config_entries.async_get_entry(homekit_id):
         await hass.config_entries.async_remove(homekit_id)
+    await waiting_store(hass).async_remove()
     await hass.async_add_executor_job(remove_files, hass)
 
 

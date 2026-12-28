@@ -2,11 +2,12 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from dataclasses import replace
+from dataclasses import asdict, replace
 import logging
 from pathlib import Path
 import shlex
 import shutil
+from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
@@ -14,6 +15,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .alert_queue import Alert, AlertQueue
@@ -26,6 +29,7 @@ from .const import (
     CONF_TEXT_SIZE,
     CONF_TIME,
     DOMAIN,
+    KEEP_WAITING_SECONDS,
     POPUP_SECONDS,
     TWELVE_HOUR_COUNTRIES,
 )
@@ -42,10 +46,17 @@ def storage_folder(hass: HomeAssistant) -> Path:
     return Path(hass.config.path(".storage", DOMAIN))
 
 
-def _replace(path: Path, data: bytes) -> None:
+def waiting_store(hass: HomeAssistant) -> Store[list[dict[str, Any]]]:
+    """Return where alerts that have not been shown yet are kept."""
+    return Store(hass, 1, f"{DOMAIN}.waiting", private=True)
+
+
+def _replace(path: Path, data: bytes, outdated: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     new = path.with_suffix(".new")
     new.write_bytes(data)
+    # Without this, a clip that could not be made again would bring back an old alert.
+    outdated.unlink(missing_ok=True)
     new.replace(path)
 
 
@@ -63,6 +74,8 @@ class AlertScreen:
         self._picture = folder / "alert.jpg"
         self._clip = folder / "alert.mp4"
         self._has_clip = False
+        self._drawing = asyncio.Lock()
+        self._store = waiting_store(hass)
         self._queue = AlertQueue(self._async_show, self._call_later, self._run)
 
     async def async_start(self) -> None:
@@ -72,6 +85,16 @@ class AlertScreen:
             await self._async_draw([Alert(self.words["first"], self.words["first_title"])])
         else:
             self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
+        oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
+        saved = [Alert(**alert) for alert in await self._store.async_load() or []]
+        self._queue.restore([alert for alert in saved if alert.sent > oldest])
+
+        @callback
+        def _resume(_hass: HomeAssistant) -> None:
+            self._queue.resume()
+
+        # HomeKit only listens for the bell once Home Assistant has started.
+        self.entry.async_on_unload(async_at_started(self.hass, _resume))
 
     async def async_send(self, alert: Alert, *, keep_copy: bool = True) -> None:
         """Show an alert on the television, now or once the current one is over."""
@@ -79,7 +102,9 @@ class AlertScreen:
             persistent_notification.async_create(
                 self.hass, alert.message, alert.title or self.words["new"]
             )
-        alert = replace(alert, time=self._time_now())
+        sent = dt_util.utcnow().timestamp()
+        alert = replace(alert, time=self._time_now(), sent=sent)
+        self._save_waiting()
         await self._queue.async_add(alert)
 
     async def async_send_test(self) -> None:
@@ -116,11 +141,19 @@ class AlertScreen:
         """Return whether a new alert would wait for the one on screen."""
         return self._queue.busy
 
+    async def async_close(self) -> None:
+        """Stop, wait for a picture still being made, and keep what was not shown."""
+        self._queue.stop()
+        async with self._drawing:
+            await self._store.async_save(self._waiting())
+
+    def _waiting(self) -> list[dict[str, Any]]:
+        return [asdict(alert) for alert in self._queue.waiting]
+
     @callback
-    def async_stop(self) -> None:
-        """Stop showing alerts."""
-        if missed := self._queue.stop():
-            _LOGGER.warning("Stopped with %d alerts not yet shown", missed)
+    def _save_waiting(self) -> None:
+        # Home Assistant also writes this when it stops within the delay.
+        self._store.async_delay_save(self._waiting, 1)
 
     @property
     def stream_source(self) -> str:
@@ -176,6 +209,9 @@ class AlertScreen:
 
     async def _async_show(self, alerts: list[Alert]) -> int:
         shown = await self._async_draw(alerts)
+        if self._queue.stopped:
+            return 0
+        self._save_waiting()
         # Apple TV asks for the picture as soon as the bell rings, so it goes first.
         if self.on_picture:
             self.on_picture()
@@ -184,12 +220,16 @@ class AlertScreen:
         return shown
 
     async def _async_draw(self, alerts: list[Alert]) -> int:
-        image, shown = await self.hass.async_add_executor_job(
-            draw_alerts, alerts, self._look()
-        )
-        await self.hass.async_add_executor_job(_replace, self._picture, image)
-        self.image = image
-        self._has_clip = await self._async_make_clip()
+        async with self._drawing:
+            image, shown = await self.hass.async_add_executor_job(
+                draw_alerts, alerts, self._look()
+            )
+            self._has_clip = False
+            await self.hass.async_add_executor_job(
+                _replace, self._picture, image, self._clip
+            )
+            self.image = image
+            self._has_clip = await self._async_make_clip()
         return shown
 
     async def _async_make_clip(self) -> bool:

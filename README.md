@@ -92,7 +92,7 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 ## Good to know
 
 - **"Someone is at the door"** appears under every alert. Apple TV writes that line for all doorbells, and it can't be changed.
-- **Alerts sent close together** wait until the first has left the screen, then appear as a list of up to four.
+- **Alerts sent close together** wait until the first has left the screen, then appear as a list of up to four. Alerts still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
 - **Long messages** are cut off after about five lines. The kept copy has the full text.
 - **Emoji** are left out of the picture.
 - **Languages**: settings are in English, Dutch, French, German and Spanish. Messages can use the Latin, Greek or Cyrillic alphabet.
@@ -111,7 +111,7 @@ Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it a
 
 ## Privacy
 
-HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture is stored in Home Assistant's private `.storage` folder.
+HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture, and any alerts still waiting to be shown, are stored in Home Assistant's private `.storage` folder.
 
 ## See alerts again in HA2ATV
 

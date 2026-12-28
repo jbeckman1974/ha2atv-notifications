@@ -16,6 +16,8 @@ MIN_HEIGHT = 400
 # The smallest size that could be read from the couch in the TV test (line C).
 MIN_SIZE = 72
 MAX_ROWS = 4
+# Far more than fits in the picture, so a very long message costs no extra time.
+MAX_CHARS = 600
 
 _HERE = Path(__file__).parent
 _SEMIBOLD = str(_HERE / "fonts" / "InterDisplay-SemiBold.otf")
@@ -125,10 +127,23 @@ def _can_draw(char: str) -> bool:
 
 def clean(text: str) -> str:
     """Tidy the spacing and leave out characters the font cannot draw, such as emoji."""
-    text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\t", " ")
+    text = unicodedata.normalize("NFC", text[: MAX_CHARS * 10])
+    text = text.replace("\r\n", "\n").replace("\t", " ")
     kept = "".join(char for char in text if _can_draw(char))
     lines = [" ".join(line.split()) for line in kept.split("\n")]
-    return "\n".join(line for line in lines if line)
+    return "\n".join(line for line in lines if line)[:MAX_CHARS].rstrip()
+
+
+def _letters_that_fit(word: str, font: ImageFont.FreeTypeFont, width: int) -> int:
+    """Return how many letters fit on a line, at least one."""
+    low, high = 1, len(word)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if font.getlength(word[:middle]) <= width:
+            low = middle
+        else:
+            high = middle - 1
+    return low
 
 
 def _wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
@@ -144,9 +159,7 @@ def _wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
                 lines.append(line)
             # A single word wider than the picture is split across lines.
             while font.getlength(word) > width:
-                cut = len(word) - 1
-                while cut > 1 and font.getlength(word[:cut]) > width:
-                    cut -= 1
+                cut = _letters_that_fit(word, font, width)
                 lines.append(word[:cut])
                 word = word[cut:]
             line = word

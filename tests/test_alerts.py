@@ -1,6 +1,7 @@
 """Run inside the Home Assistant image: python -m unittest discover -s tests."""
 
 from io import BytesIO
+from time import perf_counter
 import unittest
 
 from support import Alert, AlertQueue, render
@@ -32,6 +33,29 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
     async def test_first_alert_shows_at_once(self):
         await self.queue.async_add(Alert("a"))
         self.assertEqual(self.shown, [["a"]])
+
+    async def test_nothing_is_shown_once_stopped(self):
+        await self.queue.async_add(Alert("a"))
+        await self.queue.async_add(Alert("b"))
+        self.queue.stop()
+        await self.queue.async_add(Alert("c"))
+        self.assertEqual(self.shown, [["a"]])
+        self.assertEqual(self.timers, [])
+        self.assertEqual([a.message for a in self.queue.waiting], ["b", "c"])
+
+    async def test_restored_alerts_show_after_a_pause(self):
+        self.queue.restore([Alert("a"), Alert("b")])
+        self.queue.resume()
+        self.assertEqual(self.shown, [])
+        await self.popup_over()
+        self.assertEqual(self.shown, [["a", "b"]])
+
+    async def test_restored_alerts_show_with_a_new_one(self):
+        self.queue.restore([Alert("a")])
+        await self.queue.async_add(Alert("b"))
+        self.queue.resume()
+        self.assertEqual(self.shown, [["a", "b"]])
+        self.assertEqual(self.queue.waiting, [])
 
     async def test_alerts_during_a_popup_are_shown_together_afterwards(self):
         for name in "abc":
@@ -77,7 +101,8 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
     async def test_stop_counts_what_was_missed_and_clears_the_timer(self):
         for name in "abc":
             await self.queue.async_add(Alert(name))
-        self.assertEqual((self.queue.stop(), self.timers), (2, []))
+        self.queue.stop()
+        self.assertEqual((len(self.queue.waiting), self.timers), (2, []))
 
 
 class RenderTest(unittest.TestCase):
@@ -158,6 +183,19 @@ class RenderTest(unittest.TestCase):
                 column = [image.convert("RGB").getpixel((left, y)) for y in range(image.height)]
             close = [p for p in column if all(abs(a - b) < 6 for a, b in zip(p, color))]
             self.assertGreater(len(close), 80, name)
+
+    def test_huge_messages_are_drawn_quickly(self):
+        for message in ("x" * 100_000, "word " * 100_000, "line\n" * 100_000):
+            started = perf_counter()
+            render.draw_alerts([Alert(message, message)])
+            self.assertLess(perf_counter() - started, 2)
+
+    def test_long_words_are_split_without_losing_letters(self):
+        word = "Donaudampfschifffahrtsgesellschaft" * 3
+        font = render._font(render._MEDIUM, 72)
+        lines = render._wrap(word, font, 900)
+        self.assertEqual("".join(lines), word)
+        self.assertTrue(all(font.getlength(line) <= 900 for line in lines))
 
     def test_emoji_are_left_out_and_accents_kept(self):
         self.assertEqual(render.clean("Wäsche 🧺 fertig"), "Wäsche fertig")

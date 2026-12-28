@@ -16,6 +16,7 @@ class Alert:
     icon: str | None = None
     time: str | None = None
     color: str | None = None
+    sent: float = 0  # When it arrived, in seconds since 1970.
 
 
 class AlertQueue:
@@ -46,19 +47,37 @@ class AlertQueue:
         """Return whether a new alert would have to wait."""
         return self._showing or self._cancel_timer is not None
 
+    @property
+    def stopped(self) -> bool:
+        """Return whether the queue has been stopped."""
+        return self._stopped
+
+    @property
+    def waiting(self) -> list[Alert]:
+        """Return the alerts that have not been shown yet."""
+        return list(self._waiting)
+
+    def restore(self, alerts: list[Alert]) -> None:
+        """Bring back alerts that were waiting when the last queue stopped."""
+        self._waiting[:0] = alerts
+
+    def resume(self) -> None:
+        """Show restored alerts once a pop-up from before the restart must be over."""
+        if self._waiting and not self.busy and not self._stopped:
+            self._cancel_timer = self._call_later(self._popup_over)
+
     async def async_add(self, alert: Alert) -> None:
         """Show an alert now if the screen is free, otherwise hold it."""
         self._waiting.append(alert)
-        if not self.busy:
+        if not self.busy and not self._stopped:
             await self._async_show_waiting()
 
-    def stop(self) -> int:
-        """Stop the timer and return how many alerts were never shown."""
+    def stop(self) -> None:
+        """Stop the timer. Alerts not shown yet stay in `waiting`."""
         self._stopped = True
         if self._cancel_timer is not None:
             self._cancel_timer()
             self._cancel_timer = None
-        return len(self._waiting)
 
     async def _async_show_waiting(self) -> None:
         self._showing = True
@@ -66,9 +85,9 @@ class AlertQueue:
         try:
             shown = await self._show(list(self._waiting))
         finally:
-            del self._waiting[: max(shown, 1)]
             self._showing = False
             if not self._stopped:
+                del self._waiting[: max(shown, 1)]
                 self._cancel_timer = self._call_later(self._popup_over)
 
     def _popup_over(self) -> None:
@@ -78,7 +97,7 @@ class AlertQueue:
 
     async def _async_show_in_background(self) -> None:
         # An alert may have taken the screen between the timer and this task.
-        if self.busy or not self._waiting:
+        if self.busy or self._stopped or not self._waiting:
             return
         try:
             await self._async_show_waiting()

@@ -23,5 +23,8 @@ POPUP_SECONDS: Final = 36
 TWELVE_HOUR_COUNTRIES: Final = frozenset(
     {"AU", "BD", "CA", "CO", "EG", "IN", "MY", "NZ", "PH", "PK", "SA", "US"}
 )
+# Alerts still waiting when Home Assistant stops are shown after it starts again,
+# unless they are older than this.
+KEEP_WAITING_SECONDS: Final = 3600
 CLIP_TIMEOUT_SECONDS: Final = 10
 HOMEKIT_FIRST_PORT: Final = 21100
