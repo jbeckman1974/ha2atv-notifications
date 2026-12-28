@@ -58,6 +58,18 @@ class WithoutLinksTest(unittest.TestCase):
         self.assertEqual(plain_text.without_links("The washer is done"), "The washer is done")
 
 
+class SignInLimitTest(unittest.TestCase):
+    """Check how often failed sign-ins show."""
+
+    def test_each_kind_shows_once_in_ten_minutes(self) -> None:
+        """A blocked address still shows straight after a failed sign-in."""
+        limit = plain_text.SignInLimit()
+        self.assertTrue(limit.allows("http-login", 0))
+        self.assertFalse(limit.allows("http-login", 599))
+        self.assertTrue(limit.allows("ip-ban", 599))
+        self.assertTrue(limit.allows("http-login", 600))
+
+
 class RepeatsTest(unittest.TestCase):
     """The same notification, over and over."""
 

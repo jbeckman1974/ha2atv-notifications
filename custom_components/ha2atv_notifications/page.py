@@ -45,7 +45,7 @@ CHOICES: dict[str, list[Any]] = {
     CONF_SHOW_SIGN_INS: [True, False],
     CONF_KEEP_COPY: [True, False],
 }
-NEW: dict[str, Any] = {CONF_DOOR_NOTE: False, CONF_SHOW_SIGN_INS: False}
+NEW: dict[str, Any] = {CONF_DOOR_NOTE: False}
 
 
 async def async_setup_page(hass: HomeAssistant) -> None:

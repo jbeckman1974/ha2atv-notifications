@@ -97,7 +97,7 @@ Everything in Home Assistant's **Notifications** appears on Apple TV: [persisten
 - Messages appear as plain text, sized to read across the room.
 - A notification from an automation uses that automation's [category](#categories).
 - A notification that keeps updating, such as a download showing its progress, appears three times in ten minutes at most.
-- Failed sign-ins stay off the TV unless **Show failed sign-ins** is on.
+- A failed sign-in shows once every 10 minutes at most. To keep them off the TV, turn off **Show failed sign-ins**.
 
 ## Categories
 
@@ -128,7 +128,7 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 | Time | Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant. |
 | Explain the door message | On or off. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
 | Show Home Assistant notifications | On or off |
-| Show failed sign-ins | On or off. Home Assistant's warnings about wrong sign-ins and blocked addresses. Off for a new setup, because anyone who can reach your Home Assistant can cause them. |
+| Show failed sign-ins | On or off. Home Assistant's warnings about wrong sign-ins and blocked addresses, each shown once every 10 minutes at most. |
 | Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. The newest 100 are kept. |
 | Categories | A switch for each category your notifications have used |
 

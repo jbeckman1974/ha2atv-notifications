@@ -52,6 +52,25 @@ def without_links(text: str) -> str:
     return re.sub(r"([\]<])", "\\1\u200b", text)
 
 
+class SignInLimit:
+    """Lets each kind of failed sign-in warning show once in ten minutes.
+
+    Anyone who can reach Home Assistant can cause them, without an account.
+    """
+
+    def __init__(self) -> None:
+        """Start without any."""
+        self._shown: dict[str, float] = {}
+
+    def allows(self, key: str, now: float) -> bool:
+        """Return whether to show it, and remember it if so."""
+        shown = self._shown.get(key)
+        if shown is not None and 0 <= now - shown < _REPEAT_SECONDS:
+            return False
+        self._shown[key] = now
+        return True
+
+
 class Repeats:
     """Tells a notification with something new to say from one that only counts on.
 

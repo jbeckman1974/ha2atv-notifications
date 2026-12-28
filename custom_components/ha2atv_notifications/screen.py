@@ -281,7 +281,10 @@ class AlertScreen:
             async_follow_notifications(
                 self.hass,
                 self._show_notification,
-                lambda: self.entry.options.get(CONF_SHOW_SIGN_INS, False),
+                lambda: (
+                    self.entry.options.get(CONF_SHOW_NOTIFICATIONS, True)
+                    and self.entry.options.get(CONF_SHOW_SIGN_INS, True)
+                ),
             )
         )
         first = Alert(self.words["first"], self.words["first_title"])

@@ -17,7 +17,7 @@ from homeassistant.util.uuid import random_uuid_hex
 
 from .alert_queue import Alert
 from .const import DOMAIN, MAX_COPIES, MAX_COPY_LENGTH, MAX_TITLE_LENGTH
-from .plain_text import Repeats, plain_text, without_links
+from .plain_text import Repeats, SignInLimit, plain_text, without_links
 
 _OWN_COPY = f"{DOMAIN}-"
 # The two actions that add to the list. Other messages never reach it.
@@ -26,6 +26,7 @@ _REMEMBERED_CALLS = 20
 # Anyone who can reach Home Assistant can cause these, without an account.
 _SIGN_INS = {NOTIFICATION_ID_BAN, NOTIFICATION_ID_LOGIN}
 _COPIES: HassKey[deque[str]] = HassKey(f"{DOMAIN}.copies")
+_SIGN_IN_LIMIT: HassKey[SignInLimit] = HassKey(f"{DOMAIN}.sign_in_limit")
 
 
 @callback
@@ -55,6 +56,8 @@ def async_follow_notifications(
 ) -> CALLBACK_TYPE:
     """Call `show` for each new notification; return a function that stops it."""
     repeats = Repeats()
+    # Kept apart from the entry, so that adding an Apple TV does not start it again.
+    sign_ins = hass.data.setdefault(_SIGN_IN_LIMIT, SignInLimit())
     calls: deque[tuple[str, str, Context]] = deque(maxlen=_REMEMBERED_CALLS)
 
     @callback
@@ -80,7 +83,9 @@ def async_follow_notifications(
         for key, notification in notifications.items():
             if key.startswith(_OWN_COPY) or _is_pairing_code(hass, key):
                 continue
-            if key in _SIGN_INS and not show_sign_ins():
+            if key in _SIGN_INS and not (
+                show_sign_ins() and sign_ins.allows(key, dt_util.utcnow().timestamp())
+            ):
                 continue
             message = str(notification["message"])
             title = str(notification["title"] or "")
