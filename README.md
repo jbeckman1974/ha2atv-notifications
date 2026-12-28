@@ -2,9 +2,13 @@
 
 Home Assistant messages as tvOS notifications
 
+### [Setup guide: ha2atv.info/alerts](https://ha2atv.info/alerts/)
+
 ![Two Apple TV screens: a film with three alerts in the corner, and behind it the home screen with a laundry alert](docs/images/tv.webp)
 
 HA2ATV Alerts draws each message as a picture and adds it to Apple Home as a doorbell camera. When an automation sends a message, the doorbell rings and Apple TV shows the picture in the corner of the screen for about 30 seconds.
+
+The [HA2ATV](https://ha2atv.info) app for Apple TV lets you view and interact with your existing Home Assistant dashboards, and review notifications and updates.
 
 ## What you need
 
@@ -39,6 +43,8 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 
    Without the button, go to **Settings > Devices & services > Add integration** and choose **HA2ATV Alerts**.
 
+   <img src="docs/images/setup.jpg" width="480" alt="The HA2ATV Alerts setup window in Home Assistant, with switches for Apple Home and for keeping a copy, and a Submit button">
+
 2. Open **Notifications** at the bottom of the Home Assistant sidebar. A HomeKit Pairing notification shows a QR code.
 
    <img src="docs/images/pairing.jpg" width="380" alt="The Notifications panel in Home Assistant with a HomeKit Pairing message, a setup code and a QR code">
@@ -47,7 +53,7 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 
 3. In the Home app on your iPhone or iPad, tap **+ > Add Accessory** and scan the code.
 4. Apple Home warns that the accessory is not certified. Choose to add it anyway.
-5. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
+5. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **HA2ATV Alerts settings**, then **Send a test alert**.
 
 ### Keep alerts off your other devices
 
@@ -61,7 +67,13 @@ Your iPhone, iPad and Mac can also get a doorbell notification for each alert. E
 
 ![Six example alerts, including a laundry alert and a list of three](docs/images/alerts.png)
 
-Use the action **Show an alert on Apple TV**:
+1. Go to **Settings > Automations & scenes** and open or create an automation.
+2. Under **Then do**, select **Add action** and choose **Show an alert on Apple TV**.
+3. Enter a message, choose a title, icon and color, then save.
+
+![The automation editor in Home Assistant with the Show an alert on Apple TV action open, showing fields for the message, title, icon, category and icon color](docs/images/automation.jpg)
+
+The same action in YAML:
 
 ```yaml
 action: ha2atv_alerts.send
@@ -112,7 +124,9 @@ After its first alert, each category has a switch in the settings. Switch one of
 
 ## Settings
 
-Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**. A preview shows each choice as you make it, and the next alert uses it.
+Go to **Settings > Devices & services > HA2ATV Alerts** and select **HA2ATV Alerts settings**. A preview shows each choice as you make it, and the next alert uses it.
+
+![The settings page: a preview of an alert beside the choices for text size, icon size, icon color and background](docs/images/settings.jpg)
 
 - **Text size**: Standard, Large or Extra large. Long messages use smaller text to fit
 - **Icon size**: Standard, Small or No icon
