@@ -26,6 +26,7 @@
     "icon_color_note": "For alerts without a color of their own",
     "time_note": "Automatic follows the country set in Home Assistant",
     "keep_copy_note": "Copies stay in Notifications until dismissed, and appear in HA2ATV",
+    "preview": "Preview",
     "one_alert": "One alert",
     "list": "List",
     "someone": "Someone is at the door",

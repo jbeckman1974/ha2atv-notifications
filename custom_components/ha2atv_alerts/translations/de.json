@@ -26,6 +26,7 @@
     "icon_color_note": "Gilt für Meldungen ohne eigene Farbe",
     "time_note": "Automatisch richtet sich nach dem Land in Home Assistant",
     "keep_copy_note": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV",
+    "preview": "Vorschau",
     "one_alert": "Eine Meldung",
     "list": "Liste",
     "someone": "Jemand ist an der Tür",

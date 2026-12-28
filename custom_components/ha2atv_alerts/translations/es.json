@@ -26,6 +26,7 @@
     "icon_color_note": "Para avisos sin color propio",
     "time_note": "Automático sigue el país configurado en Home Assistant",
     "keep_copy_note": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV",
+    "preview": "Vista previa",
     "one_alert": "Un aviso",
     "list": "Lista",
     "someone": "Hay alguien en la puerta",

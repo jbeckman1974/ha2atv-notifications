@@ -26,6 +26,7 @@
     "icon_color_note": "Voor meldingen zonder eigen kleur",
     "time_note": "Automatisch volgt het land in Home Assistant",
     "keep_copy_note": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV",
+    "preview": "Voorbeeld",
     "one_alert": "Eén melding",
     "list": "Lijst",
     "someone": "Er is iemand aan de deur",

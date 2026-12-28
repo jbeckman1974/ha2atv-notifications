@@ -78,7 +78,20 @@ const STYLE = `
     font-size: 13px;
     font-weight: 500;
   }
-  .preview .segments { margin-top: 16px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  /* Tabs for the picture, kept unlike the settings so they don't read as one. */
+  .views { display: flex; gap: 20px; }
+  .views label { font-size: 14px; }
+  .views input { width: 100%; height: 100%; }
+  .views span {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    color: var(--secondary-text-color);
+    border-bottom: 2px solid transparent;
+  }
+  .views input:checked + span { color: var(--primary-text-color); border-color: var(--primary-color); }
   .test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
   button {
     min-height: 40px;
@@ -147,7 +160,8 @@ const STYLE = `
     }
     .popup { border-radius: 14px; }
     .door { padding: 5px 12px; font-size: 12px; }
-    .preview .segments, .preview .note, .test { margin-top: 0; }
+    .top { margin-bottom: -8px; }
+    .preview .note, .test { margin-top: 0; }
     .segments span { padding: 4px; }
   }
 `;
@@ -240,6 +254,9 @@ class AlertsSettings extends HTMLElement {
     const views = this.#segments("sample", ["one", "list"], "one", (value) =>
       this.#text(value === "one" ? "one_alert" : "list"),
     );
+    views.className = "views";
+    views.setAttribute("role", "radiogroup");
+    views.setAttribute("aria-label", this.#text("preview"));
     views.addEventListener("change", (event) => {
       this.#sample = event.target.value;
       this.#say("");
@@ -253,11 +270,16 @@ class AlertsSettings extends HTMLElement {
       { className: "card preview" },
       element(
         "div",
+        { className: "top" },
+        element("h2", { textContent: this.#text("preview") }),
+        views,
+      ),
+      element(
+        "div",
         { className: "screen" },
         element("div", { className: "popup" }, this.picture, door),
       ),
       element("p", { className: "note", textContent: this.#text("someone_note") }),
-      views,
       element("div", { className: "test" }, test, this.status),
     );
     const settings = element("section", { className: "card" });
@@ -308,7 +330,6 @@ class AlertsSettings extends HTMLElement {
 
   #segments(name, choices, now, label) {
     const group = element("div", { className: "segments" });
-    if (name === "sample") group.setAttribute("role", "radiogroup");
     for (const value of choices) {
       group.append(
         element(
