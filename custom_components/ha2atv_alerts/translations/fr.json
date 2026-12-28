@@ -66,7 +66,7 @@
         },
         "color": {
           "name": "Couleur de l’icône",
-          "description": "La couleur des réglages s’applique si ce champ est vide."
+          "description": "La couleur des paramètres s’applique si ce champ est vide."
         }
       }
     }
