@@ -116,7 +116,7 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/settings-dark.jpg">
-  <img src="images/settings-light.jpg" alt="The settings page: a preview of a notification beside the choices for text size, icon size, icon color and background">
+  <img src="images/settings-light.jpg" alt="The settings page: a notification previewed on a television, beside the choices for text size, icon size, icon color, background and time">
 </picture>
 
 | Setting | Choices |
