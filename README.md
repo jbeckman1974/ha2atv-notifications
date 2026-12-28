@@ -27,7 +27,7 @@ To install by hand, copy `custom_components/ha2atv_alerts` into the `custom_comp
 3. Open **Notifications** in Home Assistant. A HomeKit Pairing notification shows a QR code.
 4. In the Home app on your iPhone, tap **+ > Add Accessory** and scan the code.
 5. Apple Home warns that the accessory is not certified. Choose to add it anyway.
-6. In Home Assistant, open the **TV alerts** device and press **Send a test alert**.
+6. In Home Assistant, go to **Settings > Devices & services > HA2ATV Alerts**, select **Configure**, then **Send a test alert**.
 
 Your iPhone also gets a doorbell notification for each alert. To stop those, open the camera's settings in the Home app and turn off its notifications.
 
@@ -102,7 +102,7 @@ Delete **HA2ATV Alerts** in **Settings > Devices & services**. The doorbell it a
 
 ## Privacy
 
-Messages stay on your network, between Home Assistant and Apple Home. The latest picture is stored in Home Assistant's private `.storage` folder.
+HA2ATV Alerts passes messages from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital. The latest picture is stored in Home Assistant's private `.storage` folder.
 
 ## HA2ATV
 
