@@ -25,6 +25,8 @@ class AlertQueue:
     `show` draws and rings for as many of the waiting alerts as fit, and returns
     how many it showed. `call_later` runs a callback once the pop-up is over and
     returns a function that cancels it. `run` starts a coroutine in the background.
+    `blocked` tells whether another queue has a pop-up on the same screen, and
+    `freed` is called when this queue's pop-up is over, so that others can go on.
     """
 
     def __init__(
@@ -32,11 +34,15 @@ class AlertQueue:
         show: Callable[[list[Alert]], Awaitable[int]],
         call_later: Callable[[Callable[[], None]], Callable[[], None]],
         run: Callable[[Awaitable[None]], None],
+        blocked: Callable[[], bool] = lambda: False,
+        freed: Callable[[], None] = lambda: None,
     ) -> None:
         """Set up an empty queue."""
         self._show = show
         self._call_later = call_later
         self._run = run
+        self._blocked = blocked
+        self._freed = freed
         self._waiting: list[Alert] = []
         self._showing = False
         self._cancel_timer: Callable[[], None] | None = None
@@ -69,7 +75,7 @@ class AlertQueue:
     async def async_add(self, alert: Alert) -> None:
         """Show an alert now if the screen is free, otherwise hold it."""
         self._waiting.append(alert)
-        if not self.busy and not self._stopped:
+        if self._may_show():
             await self._async_show_waiting()
 
     def stop(self) -> None:
@@ -90,14 +96,22 @@ class AlertQueue:
                 del self._waiting[: max(shown, 1)]
                 self._cancel_timer = self._call_later(self._popup_over)
 
+    def _may_show(self) -> bool:
+        return not (self.busy or self._stopped or self._blocked())
+
+    def go_on(self) -> None:
+        """Show what is waiting if the screen is free."""
+        if self._waiting and self._may_show():
+            self._run(self._async_show_in_background())
+
     def _popup_over(self) -> None:
         self._cancel_timer = None
-        if self._waiting:
-            self._run(self._async_show_in_background())
+        self._freed()
+        self.go_on()
 
     async def _async_show_in_background(self) -> None:
         # An alert may have taken the screen between the timer and this task.
-        if self.busy or self._stopped or not self._waiting:
+        if not self._waiting or not self._may_show():
             return
         try:
             await self._async_show_waiting()

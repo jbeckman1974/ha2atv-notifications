@@ -16,6 +16,10 @@ CONF_TIME: Final = "time"
 CONF_DOOR_NOTE: Final = "door_note"
 CONF_DOOR_NOTE_TEXT: Final = "door_note_text"
 CONF_HOMEKIT_ENTRY_ID: Final = "homekit_entry_id"
+# The HomeKit Bridge entry made for each Apple TV that has a doorbell of its own.
+CONF_TV_HOMEKIT_ENTRY_IDS: Final = "tv_homekit_entry_ids"
+SUBENTRY_APPLE_TV: Final = "apple_tv"
+MODEL_APPLE_TV: Final = "Apple TV"
 
 # Apple TV showed the pop-up for 32 seconds when timed on tvOS 27.3. A second ring
 # in that time does not change what is on screen, so alerts that arrive while one is

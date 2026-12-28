@@ -13,6 +13,17 @@ NOT_TRANSLATED_YET = {
     "/config_panel/door_note",
     "/config_panel/door_note_note",
     "/config_panel/door_note_text",
+    "/config_subentries/apple_tv/entry_type",
+    "/config_subentries/apple_tv/error/name_taken",
+    "/config_subentries/apple_tv/error/no_name",
+    "/config_subentries/apple_tv/initiate_flow/user",
+    "/config_subentries/apple_tv/step/user/data/name",
+    "/config_subentries/apple_tv/step/user/data_description/name",
+    "/config_subentries/apple_tv/step/user/description",
+    "/config_subentries/apple_tv/step/user/title",
+    "/exceptions/no_such_tv/message",
+    "/services/send/fields/apple_tv/description",
+    "/services/send/fields/apple_tv/name",
 }
 
 

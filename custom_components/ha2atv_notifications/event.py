@@ -8,8 +8,8 @@ from homeassistant.components.event import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .entity import AlertsEntity
-from .screen import AlertsConfigEntry
+from .entity import AlertsEntity, add_for_each_doorbell
+from .screen import AlertsConfigEntry, Doorbell
 
 
 async def async_setup_entry(
@@ -18,7 +18,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add the doorbell."""
-    async_add_entities([AlertDoorbell(entry, "doorbell")])
+    add_for_each_doorbell(entry, async_add_entities, AlertDoorbell)
 
 
 class AlertDoorbell(AlertsEntity, EventEntity):
@@ -28,14 +28,18 @@ class AlertDoorbell(AlertsEntity, EventEntity):
     _attr_event_types = [DoorbellEventType.RING]
     _attr_translation_key = "doorbell"
 
+    def __init__(self, entry: AlertsConfigEntry, doorbell: Doorbell) -> None:
+        """Set up the doorbell."""
+        super().__init__(entry, doorbell, "doorbell")
+
     async def async_added_to_hass(self) -> None:
         """Listen for rings."""
         await super().async_added_to_hass()
-        self.screen.on_ring = self._async_ring
+        self.doorbell.on_ring = self._async_ring
 
     async def async_will_remove_from_hass(self) -> None:
         """Stop listening for rings."""
-        self.screen.on_ring = None
+        self.doorbell.on_ring = None
 
     @callback
     def _async_ring(self) -> None:

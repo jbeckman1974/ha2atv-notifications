@@ -11,15 +11,33 @@ from homeassistant.const import CONF_ENTITY_ID, CONF_ICON, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.typing import ConfigType
 
 from .alert_queue import Alert
 from .automations import async_follow_automations
-from .const import CONF_ADD_TO_HOME, CONF_HOMEKIT_ENTRY_ID, DOMAIN, HOMEKIT_FIRST_PORT
+from .const import (
+    CONF_ADD_TO_HOME,
+    CONF_HOMEKIT_ENTRY_ID,
+    CONF_TV_HOMEKIT_ENTRY_IDS,
+    DOMAIN,
+    HOMEKIT_FIRST_PORT,
+)
 from .page import async_add_page, async_setup_page, remove_page
 from .render import TILE_COLORS
-from .screen import AlertsConfigEntry, AlertScreen, categories_store, remove_files, waiting_store
+from .screen import (
+    AlertsConfigEntry,
+    AlertScreen,
+    Doorbell,
+    categories_store,
+    kept_tvs,
+    remove_files,
+    waiting_store,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,6 +49,7 @@ ATTR_MESSAGE = "message"
 ATTR_TITLE = "title"
 ATTR_COLOR = "color"
 ATTR_CATEGORY = "category"
+ATTR_APPLE_TV = "apple_tv"
 SEND_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_MESSAGE): cv.string,
@@ -38,6 +57,7 @@ SEND_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_COLOR): probatio.In(TILE_COLORS),
         probatio.Optional(CONF_ICON): cv.icon,
         probatio.Optional(ATTR_CATEGORY): cv.string,
+        probatio.Optional(ATTR_APPLE_TV): probatio.All(cv.ensure_list, [cv.string]),
     }
 )
 
@@ -58,6 +78,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     ),
                     category=call.data.get(ATTR_CATEGORY),
                     context=call.context,
+                    tvs=_chosen_tvs(hass, entry, call.data.get(ATTR_APPLE_TV, [])),
                 )
                 return
         raise ServiceValidationError(
@@ -70,49 +91,130 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+def _chosen_tvs(
+    hass: HomeAssistant, entry: AlertsConfigEntry, wanted: list[str]
+) -> list[str]:
+    """Return the ids of Apple TVs given by name, or as chosen in the editor."""
+    devices = dr.async_get(hass)
+    tvs = entry.runtime_data.tvs
+    names = {doorbell.title.casefold(): tv for tv, doorbell in tvs.items()}
+    chosen = []
+    for one in wanted:
+        tv = names.get(one.strip().casefold())
+        if tv is None and (device := devices.async_get(one)) is not None:
+            keys = {key for domain, key, *_ in device.identifiers if domain == DOMAIN}
+            tv = next(iter(keys & tvs.keys()), None)
+        if tv is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_such_tv",
+                translation_placeholders={"name": one},
+            )
+        chosen.append(tv)
+    return chosen
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bool:
-    """Set up the pretend doorbell."""
+    """Set up the pretend doorbells."""
+    await _async_forget_removed_tvs(hass, entry)
     screen = AlertScreen(hass, entry)
     await screen.async_start()
     entry.runtime_data = screen
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_add_page(hass)
-    if entry.data.get(CONF_ADD_TO_HOME) and CONF_HOMEKIT_ENTRY_ID not in entry.data:
+    entry.async_on_unload(entry.add_update_listener(_async_entry_changed))
+    if entry.data.get(CONF_ADD_TO_HOME):
         entry.async_create_task(hass, _async_add_to_home(hass, entry))
+    # An Apple TV may have been added while this was starting.
+    await _async_entry_changed(hass, entry)
     return True
 
 
+async def _async_entry_changed(hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
+    """Start again when an Apple TV was added, renamed or removed."""
+    used = {tv: doorbell.title for tv, doorbell in entry.runtime_data.tvs.items()}
+    now = {tv.subentry_id: tv.title for tv in entry.subentries.values()}
+    if used != now:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
+async def _async_forget_removed_tvs(
+    hass: HomeAssistant, entry: AlertsConfigEntry
+) -> None:
+    """Remove what was kept for Apple TVs that are no longer in the list."""
+    homekit = entry.data.get(CONF_TV_HOMEKIT_ENTRY_IDS, {})
+    kept = await hass.async_add_executor_job(kept_tvs, hass)
+    if not (gone := {*homekit, *kept} - entry.subentries.keys()):
+        return
+    for tv in gone:
+        if tv in homekit and hass.config_entries.async_get_entry(homekit[tv]):
+            await hass.config_entries.async_remove(homekit[tv])
+        await waiting_store(hass, tv).async_remove()
+        await hass.async_add_executor_job(remove_files, hass, tv)
+    if homekit.keys() & gone:
+        left = {tv: key for tv, key in homekit.items() if tv not in gone}
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_TV_HOMEKIT_ENTRY_IDS: left}
+        )
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> bool:
-    """Take the pretend doorbell away."""
-    await entry.runtime_data.async_close()
+    """Take the pretend doorbells away."""
+    await entry.runtime_data.async_stop()
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     remove_page(hass)
+    await entry.runtime_data.async_save()
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
-    """Remove the HomeKit doorbell this integration made, and the stored picture."""
-    homekit_id = entry.data.get(CONF_HOMEKIT_ENTRY_ID)
-    if homekit_id and hass.config_entries.async_get_entry(homekit_id):
-        await hass.config_entries.async_remove(homekit_id)
+    """Remove the HomeKit doorbells this integration made, and the stored pictures."""
+    tvs = entry.data.get(CONF_TV_HOMEKIT_ENTRY_IDS, {})
+    for homekit_id in (entry.data.get(CONF_HOMEKIT_ENTRY_ID), *tvs.values()):
+        if homekit_id and hass.config_entries.async_get_entry(homekit_id):
+            await hass.config_entries.async_remove(homekit_id)
+    for tv in {*tvs, *entry.subentries}:
+        await waiting_store(hass, tv).async_remove()
     await waiting_store(hass).async_remove()
     await categories_store(hass).async_remove()
     await hass.async_add_executor_job(remove_files, hass)
 
 
 async def _async_add_to_home(hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
-    """Have Home Assistant's HomeKit Bridge offer the camera as its own accessory.
+    """Offer each doorbell to Apple Home once."""
+    if CONF_HOMEKIT_ENTRY_ID not in entry.data and (
+        homekit_id := await _async_offer(hass, entry.runtime_data.main)
+    ):
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_HOMEKIT_ENTRY_ID: homekit_id}
+        )
+    for tv, doorbell in entry.runtime_data.tvs.items():
+        known = entry.data.get(CONF_TV_HOMEKIT_ENTRY_IDS, {})
+        if tv not in known and (homekit_id := await _async_offer(hass, doorbell)):
+            # Read again, as this may have changed in the meantime.
+            known = entry.data.get(CONF_TV_HOMEKIT_ENTRY_IDS, {})
+            hass.config_entries.async_update_entry(
+                entry,
+                data={
+                    **entry.data,
+                    CONF_TV_HOMEKIT_ENTRY_IDS: {**known, tv: homekit_id},
+                },
+            )
+
+
+async def _async_offer(hass: HomeAssistant, doorbell: Doorbell) -> str | None:
+    """Have Home Assistant's HomeKit Bridge offer a camera as its own accessory.
 
     This is the step HomeKit Bridge itself runs for cameras chosen on its setup
     screen. It then shows the pairing QR code as a notification.
     """
     camera_id = er.async_get(hass).async_get_entity_id(
-        Platform.CAMERA, DOMAIN, f"{entry.entry_id}_camera"
+        Platform.CAMERA, DOMAIN, f"{doorbell.key}_camera"
     )
     if camera_id is None or hass.states.get(camera_id) is None:
         _LOGGER.error("The camera is missing, so it was not added to Apple Home")
-        return
+        return None
     result = await hass.config_entries.flow.async_init(
         HOMEKIT_DOMAIN,
         context={"source": "accessory"},
@@ -123,8 +225,5 @@ async def _async_add_to_home(hass: HomeAssistant, entry: AlertsConfigEntry) -> N
     )
     if result["type"] is not FlowResultType.CREATE_ENTRY:
         _LOGGER.error("HomeKit Bridge did not add the camera: %s", result)
-        return
-    hass.config_entries.async_update_entry(
-        entry,
-        data={**entry.data, CONF_HOMEKIT_ENTRY_ID: result["result"].entry_id},
-    )
+        return None
+    return result["result"].entry_id

@@ -4,8 +4,8 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .entity import AlertsEntity
-from .screen import AlertsConfigEntry
+from .entity import AlertsEntity, add_for_each_doorbell
+from .screen import AlertsConfigEntry, Doorbell
 
 
 async def async_setup_entry(
@@ -14,7 +14,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add the button."""
-    async_add_entities([TestAlertButton(entry)])
+    add_for_each_doorbell(entry, async_add_entities, TestAlertButton)
 
 
 class TestAlertButton(AlertsEntity, ButtonEntity):
@@ -22,10 +22,10 @@ class TestAlertButton(AlertsEntity, ButtonEntity):
 
     _attr_translation_key = "test_notification"
 
-    def __init__(self, entry: AlertsConfigEntry) -> None:
+    def __init__(self, entry: AlertsConfigEntry, doorbell: Doorbell) -> None:
         """Set up the button."""
-        super().__init__(entry, "test_notification")
+        super().__init__(entry, doorbell, "test_notification")
 
     async def async_press(self) -> None:
         """Send a test alert."""
-        await self.screen.async_send_test()
+        await self.screen.async_send_test(self.tvs)

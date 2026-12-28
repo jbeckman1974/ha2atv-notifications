@@ -18,6 +18,13 @@ send:
       example: Laundry
       selector:
         text:
+    apple_tv:
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: ha2atv_notifications
+              model: Apple TV
     color:
       example: red
       selector:

@@ -1,7 +1,7 @@
 """Keeps the current picture and rings the doorbell."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, replace
 import logging
 from pathlib import Path
@@ -10,7 +10,7 @@ import shutil
 from typing import Any
 
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
@@ -36,6 +36,7 @@ from .const import (
     KEEP_WAITING_SECONDS,
     MAX_WAITING_NOTIFICATIONS,
     POPUP_SECONDS,
+    SUBENTRY_APPLE_TV,
     TWELVE_HOUR_COUNTRIES,
 )
 from .notifications import async_follow_notifications, async_keep_copy
@@ -47,14 +48,18 @@ _LOGGER = logging.getLogger(__name__)
 type AlertsConfigEntry = ConfigEntry[AlertScreen]
 
 
-def storage_folder(hass: HomeAssistant) -> Path:
+def storage_folder(hass: HomeAssistant, tv_id: str | None = None) -> Path:
     """Return where the picture is kept. It is not reachable from a browser."""
-    return Path(hass.config.path(".storage", DOMAIN))
+    folder = Path(hass.config.path(".storage", DOMAIN))
+    return folder / tv_id if tv_id else folder
 
 
-def waiting_store(hass: HomeAssistant) -> Store[list[dict[str, Any]]]:
+def waiting_store(
+    hass: HomeAssistant, tv_id: str | None = None
+) -> Store[list[dict[str, Any]]]:
     """Return where alerts that have not been shown yet are kept."""
-    return Store(hass, 1, f"{DOMAIN}.waiting", private=True)
+    name = f"{DOMAIN}.waiting"
+    return Store(hass, 1, f"{name}.{tv_id}" if tv_id else name, private=True)
 
 
 def categories_store(hass: HomeAssistant) -> Store[dict[str, dict[str, Any]]]:
@@ -71,159 +76,72 @@ def _replace(path: Path, data: bytes, outdated: Path) -> None:
     new.replace(path)
 
 
-class AlertScreen:
-    """The picture on the pretend doorbell camera, and its bell."""
+class Doorbell:
+    """One pretend doorbell: its picture, its bell and what waits to be shown.
 
-    def __init__(self, hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
-        """Set up the screen."""
+    The first one is for every Apple TV. The others are each for one Apple TV.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: AlertsConfigEntry,
+        look: Callable[[], Look],
+        blocked: Callable[[], bool],
+        freed: Callable[[], None],
+        tv: ConfigSubentry | None = None,
+    ) -> None:
+        """Set up the doorbell."""
         self.hass = hass
         self.entry = entry
+        self.tv_id = tv.subentry_id if tv else None
+        self.title = tv.title if tv else ""
+        self.name = f"HA2ATV {tv.title}" if tv else "HA2ATV virtual doorbell"
+        self.key = self.tv_id or entry.entry_id
         self.image: bytes | None = None
         self.on_picture: CALLBACK_TYPE | None = None
         self.on_ring: CALLBACK_TYPE | None = None
-        folder = storage_folder(hass)
+        folder = storage_folder(hass, self.tv_id)
         self._picture = folder / "alert.jpg"
         self._clip = folder / "alert.mp4"
         self._has_clip = False
         self._drawing = asyncio.Lock()
-        self._store = waiting_store(hass)
-        self._categories_store = categories_store(hass)
-        self.categories = Categories(lambda: dt_util.now().toordinal())
-        self._started = False
-        self._early: list[tuple[Alert, Context | None]] = []
-        self._queue = AlertQueue(self._async_show, self._call_later, self._run)
-
-    async def async_start(self) -> None:
-        """Bring back the last picture, or draw a first one."""
-        # First, so that nothing added while the rest loads is missed.
-        self.entry.async_on_unload(
-            async_follow_notifications(self.hass, self._show_notification)
+        self._look = look
+        self._store = waiting_store(hass, self.tv_id)
+        self.queue = AlertQueue(
+            self._async_show, self._call_later, self._run, blocked, freed
         )
+
+    async def async_start(self, first: Alert) -> None:
+        """Bring back the last picture and what was waiting, or draw a first picture."""
         self.image = await self.hass.async_add_executor_job(self._read_picture)
         if self.image is None:
-            await self._async_draw([Alert(self.words["first"], self.words["first_title"])])
+            await self._async_draw([first])
         else:
             self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
-        self.categories.load(await self._categories_store.async_load() or {})
         oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
         saved = [Alert(**alert) for alert in await self._store.async_load() or []]
-        self._queue.restore([alert for alert in saved if alert.sent > oldest])
+        self.queue.restore([alert for alert in saved if alert.sent > oldest])
 
-        @callback
-        def _resume(_hass: HomeAssistant) -> None:
-            self._started = True
-            self._queue.resume()
-            early, self._early = self._early, []
-            for alert, context in early:
-                self._show_notification(alert, context)
-
-        # HomeKit only listens for the bell once Home Assistant has started.
-        self.entry.async_on_unload(async_at_started(self.hass, _resume))
-
-    async def async_send(
-        self,
-        alert: Alert,
-        *,
-        keep_copy: bool = True,
-        category: str | None = None,
-        context: Context | None = None,
-    ) -> None:
-        """Show an alert on the television, now or once the current one is over.
-
-        An alert whose category is off only leaves a copy. Without a category of its
-        own, an alert has the one its automation has in Home Assistant.
-        """
-        if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
-            async_keep_copy(self.hass, alert.message, alert.title or self.words["new"])
-        source = None
-        if not (category and category.strip()):
-            found = automation_category(self.hass, context)
-            category, source = found or (None, None)
-        if category:
-            wanted, changed = self.categories.use(category, source)
-            if changed:
-                self._categories_store.async_delay_save(self.categories.data, 1)
-            if not wanted:
-                return
-        sent = dt_util.utcnow().timestamp()
-        alert = replace(alert, time=alert.time or self._time_now(), sent=sent)
+    async def async_add(self, alert: Alert) -> None:
+        """Show an alert, now or once the current one is over."""
         self._save_waiting()
-        await self._queue.async_add(alert)
+        await self.queue.async_add(alert)
 
-    @callback
-    def _show_notification(self, alert: Alert, context: Context | None) -> None:
-        """Show what Home Assistant added to its own Notifications, if wanted."""
-        if not self.entry.options.get(CONF_SHOW_NOTIFICATIONS, True):
-            return
-        if not self._started:
-            alert = replace(alert, time=self._time_now())
-            self._early.append((alert, context))
-            del self._early[MAX_WAITING_NOTIFICATIONS:]
-        elif len(self._queue.waiting) < MAX_WAITING_NOTIFICATIONS:
-            self._run(self._async_send_notification(alert, context))
-
-    async def _async_send_notification(
-        self, alert: Alert, context: Context | None
-    ) -> None:
-        try:
-            await self.async_send(alert, keep_copy=False, context=context)
-        except Exception:
-            _LOGGER.exception("Could not show a Home Assistant notification")
-
-    async def async_switch_category(self, name: str, on: bool) -> bool:
-        """Turn a category on or off; return False if there is no such category."""
-        if not self.categories.switch(name, on):
-            return False
-        await self._categories_store.async_save(self.categories.data())
-        return True
-
-    async def async_send_test(self) -> None:
-        """Send a test alert. No copy is kept, as there is nothing to catch up on."""
-        await self.async_send(
-            Alert(self.words["test"], self.words["test_title"]), keep_copy=False
-        )
-
-    async def async_preview(self, sample: str) -> bytes:
-        """Draw sample alerts with the settings in use, without showing them."""
-        # Nothing about doors, as tvOS adds "Someone is at the door" underneath.
-        if sample == "list":
-            alerts = [
-                Alert(self.words["dryer"], icon="mdi:tumble-dryer"),
-                Alert(self.words["battery"], icon="mdi:battery-alert"),
-                Alert(self.words["bins"], icon="mdi:trash-can"),
-            ]
-        else:
-            alerts = [
-                Alert(
-                    self.words["washing"], self.words["laundry"], "mdi:washing-machine"
-                )
-            ]
-        now = self._time_now()
-        alerts = [replace(alert, time=now) for alert in alerts]
-        image, _ = await self.hass.async_add_executor_job(
-            draw_alerts, alerts, self._look()
-        )
-        return image
-
-    @property
-    def words(self) -> dict[str, str]:
-        """Return the words for the language Home Assistant uses now."""
-        return words(self.hass.config.language)
-
-    @property
-    def busy(self) -> bool:
-        """Return whether a new alert would wait for the one on screen."""
-        return self._queue.busy
-
-    async def async_close(self) -> None:
-        """Stop, wait for a picture still being made, and keep what was not shown."""
-        self._queue.stop()
+    async def async_drawn(self) -> None:
+        """Wait for a picture still being made."""
         async with self._drawing:
-            await self._store.async_save(self._waiting())
-            await self._categories_store.async_save(self.categories.data())
+            pass
+
+    async def async_save(self) -> None:
+        """Keep what was not shown, also what arrives while this is being written."""
+        saved = None
+        while saved != (waiting := self._waiting()):
+            await self._store.async_save(waiting)
+            saved = waiting
 
     def _waiting(self) -> list[dict[str, Any]]:
-        return [asdict(alert) for alert in self._queue.waiting]
+        return [asdict(alert) for alert in self.queue.waiting]
 
     @callback
     def _save_waiting(self) -> None:
@@ -240,32 +158,6 @@ class AlertScreen:
         if self._has_clip:
             return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
         return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
-
-    def _look(self) -> Look:
-        options = self.entry.options
-        note = ""
-        if options.get(CONF_DOOR_NOTE, False):
-            note = options.get(CONF_DOOR_NOTE_TEXT) or DOOR_NOTE
-        return make_look(
-            options.get(CONF_TEXT_SIZE, "standard"),
-            options.get(CONF_ICON_SIZE, "standard"),
-            options.get(CONF_ICON_COLOR, "blue"),
-            options.get(CONF_BACKGROUND, "dark"),
-            self.words["new"],
-            note,
-        )
-
-    def _time_now(self) -> str | None:
-        clock = self.entry.options.get(CONF_TIME, "automatic")
-        if clock == "off":
-            return None
-        if clock == "automatic":
-            twelve = self.hass.config.country in TWELVE_HOUR_COUNTRIES
-            clock = "12_hour" if twelve else "24_hour"
-        now = dt_util.now()
-        if clock == "12_hour":
-            return f"{now.hour % 12 or 12}:{now:%M}"
-        return f"{now:%H:%M}"
 
     def _read_picture(self) -> bytes | None:
         try:
@@ -288,7 +180,7 @@ class AlertScreen:
 
     async def _async_show(self, alerts: list[Alert]) -> int:
         shown = await self._async_draw(alerts)
-        if self._queue.stopped:
+        if self.queue.stopped:
             return 0
         self._save_waiting()
         # Apple TV asks for the picture as soon as the bell rings, so it goes first.
@@ -345,6 +237,218 @@ class AlertScreen:
         return True
 
 
-def remove_files(hass: HomeAssistant) -> None:
-    """Delete the stored picture and clip."""
-    shutil.rmtree(storage_folder(hass), ignore_errors=True)
+class AlertScreen:
+    """Decides what the pretend doorbells show."""
+
+    def __init__(self, hass: HomeAssistant, entry: AlertsConfigEntry) -> None:
+        """Set up the screen."""
+        self.hass = hass
+        self.entry = entry
+        self.main = Doorbell(
+            hass, entry, self._look, self._any_tv_busy, self._go_on
+        )
+        self.tvs = {
+            tv.subentry_id: Doorbell(
+                hass, entry, self._look, self._main_busy, self._go_on, tv
+            )
+            for tv in entry.subentries.values()
+            if tv.subentry_type == SUBENTRY_APPLE_TV
+        }
+        self._categories_store = categories_store(hass)
+        self.categories = Categories(lambda: dt_util.now().toordinal())
+        self._started = False
+        self._early: list[tuple[Alert, Context | None]] = []
+
+    async def async_start(self) -> None:
+        """Bring back the last picture, or draw a first one."""
+        # First, so that nothing added while the rest loads is missed.
+        self.entry.async_on_unload(
+            async_follow_notifications(self.hass, self._show_notification)
+        )
+        first = Alert(self.words["first"], self.words["first_title"])
+        for doorbell in self.doorbells:
+            await doorbell.async_start(first)
+        self.categories.load(await self._categories_store.async_load() or {})
+
+        @callback
+        def _resume(_hass: HomeAssistant) -> None:
+            self._started = True
+            for doorbell in self.doorbells:
+                doorbell.queue.resume()
+            early, self._early = self._early, []
+            for alert, context in early:
+                self._show_notification(alert, context)
+
+        # HomeKit only listens for the bell once Home Assistant has started.
+        self.entry.async_on_unload(async_at_started(self.hass, _resume))
+
+    @property
+    def doorbells(self) -> list[Doorbell]:
+        """Return the doorbell for every Apple TV, then those for one each."""
+        return [self.main, *self.tvs.values()]
+
+    # Every Apple TV shows the main doorbell, so its pop-ups and those of a single
+    # Apple TV take turns. Two different Apple TVs do not wait for each other.
+    def _any_tv_busy(self) -> bool:
+        return any(tv.queue.busy for tv in self.tvs.values())
+
+    def _main_busy(self) -> bool:
+        return self.main.queue.busy
+
+    def _go_on(self) -> None:
+        for doorbell in self.doorbells:
+            doorbell.queue.go_on()
+
+    async def async_send(
+        self,
+        alert: Alert,
+        *,
+        keep_copy: bool = True,
+        category: str | None = None,
+        context: Context | None = None,
+        tvs: Iterable[str] = (),
+    ) -> None:
+        """Show an alert on every Apple TV, or only on those in `tvs`.
+
+        It shows at once, or when the pop-up now on screen is over.
+
+        An alert whose category is off only leaves a copy. Without a category of its
+        own, an alert has the one its automation has in Home Assistant.
+        """
+        if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
+            async_keep_copy(self.hass, alert.message, alert.title or self.words["new"])
+        source = None
+        if not (category and category.strip()):
+            found = automation_category(self.hass, context)
+            category, source = found or (None, None)
+        if category:
+            wanted, changed = self.categories.use(category, source)
+            if changed:
+                self._categories_store.async_delay_save(self.categories.data, 1)
+            if not wanted:
+                return
+        sent = dt_util.utcnow().timestamp()
+        alert = replace(alert, time=alert.time or self._time_now(), sent=sent)
+        chosen = [self.tvs[tv] for tv in dict.fromkeys(tvs)] or [self.main]
+        await asyncio.gather(*(doorbell.async_add(alert) for doorbell in chosen))
+
+    @callback
+    def _show_notification(self, alert: Alert, context: Context | None) -> None:
+        """Show what Home Assistant added to its own Notifications, if wanted."""
+        if not self.entry.options.get(CONF_SHOW_NOTIFICATIONS, True):
+            return
+        if not self._started:
+            alert = replace(alert, time=self._time_now())
+            self._early.append((alert, context))
+            del self._early[MAX_WAITING_NOTIFICATIONS:]
+        elif len(self.main.queue.waiting) < MAX_WAITING_NOTIFICATIONS:
+            self._run(self._async_send_notification(alert, context))
+
+    async def _async_send_notification(
+        self, alert: Alert, context: Context | None
+    ) -> None:
+        try:
+            await self.async_send(alert, keep_copy=False, context=context)
+        except Exception:
+            _LOGGER.exception("Could not show a Home Assistant notification")
+
+    async def async_switch_category(self, name: str, on: bool) -> bool:
+        """Turn a category on or off; return False if there is no such category."""
+        if not self.categories.switch(name, on):
+            return False
+        await self._categories_store.async_save(self.categories.data())
+        return True
+
+    async def async_send_test(self, tvs: Iterable[str] = ()) -> None:
+        """Send a test alert. No copy is kept, as there is nothing to catch up on."""
+        await self.async_send(
+            Alert(self.words["test"], self.words["test_title"]),
+            keep_copy=False,
+            tvs=tvs,
+        )
+
+    async def async_preview(self, sample: str) -> bytes:
+        """Draw sample alerts with the settings in use, without showing them."""
+        # Nothing about doors, as tvOS adds "Someone is at the door" underneath.
+        if sample == "list":
+            alerts = [
+                Alert(self.words["dryer"], icon="mdi:tumble-dryer"),
+                Alert(self.words["battery"], icon="mdi:battery-alert"),
+                Alert(self.words["bins"], icon="mdi:trash-can"),
+            ]
+        else:
+            alerts = [
+                Alert(
+                    self.words["washing"], self.words["laundry"], "mdi:washing-machine"
+                )
+            ]
+        now = self._time_now()
+        alerts = [replace(alert, time=now) for alert in alerts]
+        image, _ = await self.hass.async_add_executor_job(
+            draw_alerts, alerts, self._look()
+        )
+        return image
+
+    @property
+    def words(self) -> dict[str, str]:
+        """Return the words for the language Home Assistant uses now."""
+        return words(self.hass.config.language)
+
+    @property
+    def busy(self) -> bool:
+        """Return whether a new alert would wait for the one on screen."""
+        return self.main.queue.busy or self._any_tv_busy()
+
+    async def async_stop(self) -> None:
+        """Show nothing more, and wait for pictures still being made."""
+        for doorbell in self.doorbells:
+            doorbell.queue.stop()
+        for doorbell in self.doorbells:
+            await doorbell.async_drawn()
+
+    async def async_save(self) -> None:
+        """Keep what was not shown. This comes last, as more may arrive until then."""
+        await self._categories_store.async_save(self.categories.data())
+        # Home Assistant's own notifications go to the main one, so it is last.
+        for doorbell in reversed(self.doorbells):
+            await doorbell.async_save()
+
+    def _look(self) -> Look:
+        options = self.entry.options
+        note = ""
+        if options.get(CONF_DOOR_NOTE, False):
+            note = options.get(CONF_DOOR_NOTE_TEXT) or DOOR_NOTE
+        return make_look(
+            options.get(CONF_TEXT_SIZE, "standard"),
+            options.get(CONF_ICON_SIZE, "standard"),
+            options.get(CONF_ICON_COLOR, "blue"),
+            options.get(CONF_BACKGROUND, "dark"),
+            self.words["new"],
+            note,
+        )
+
+    def _time_now(self) -> str | None:
+        clock = self.entry.options.get(CONF_TIME, "automatic")
+        if clock == "off":
+            return None
+        if clock == "automatic":
+            twelve = self.hass.config.country in TWELVE_HOUR_COUNTRIES
+            clock = "12_hour" if twelve else "24_hour"
+        now = dt_util.now()
+        if clock == "12_hour":
+            return f"{now.hour % 12 or 12}:{now:%M}"
+        return f"{now:%H:%M}"
+
+    def _run(self, work: Awaitable[None]) -> None:
+        self.entry.async_create_background_task(self.hass, work, f"{DOMAIN} notification")
+
+
+def kept_tvs(hass: HomeAssistant) -> list[str]:
+    """Return the ids of the Apple TVs that have a stored picture."""
+    folder = storage_folder(hass)
+    return [path.name for path in folder.iterdir() if path.is_dir()] if folder.is_dir() else []
+
+
+def remove_files(hass: HomeAssistant, tv_id: str | None = None) -> None:
+    """Delete the stored pictures and clips, or only those of one Apple TV."""
+    shutil.rmtree(storage_folder(hass, tv_id), ignore_errors=True)

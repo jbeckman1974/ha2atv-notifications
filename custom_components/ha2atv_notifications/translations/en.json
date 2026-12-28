@@ -17,6 +17,30 @@
       }
     }
   },
+  "config_subentries": {
+    "apple_tv": {
+      "entry_type": "Apple TV",
+      "initiate_flow": {
+        "user": "Add an Apple TV"
+      },
+      "step": {
+        "user": {
+          "title": "Add an Apple TV",
+          "description": "Adds a doorbell for one Apple TV, so an automation can choose where its notification appears.\n\nAfter this, open Notifications in Home Assistant and scan the new QR code with your iPhone or iPad.\n\nThen, on each of your other Apple TVs, go to Settings > AirPlay and Apple Home > Cameras & Doorbells and turn off Doorbell Notifications for this one.",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "For example, Bedroom."
+          }
+        }
+      },
+      "error": {
+        "no_name": "Enter a name.",
+        "name_taken": "Another Apple TV has this name."
+      }
+    }
+  },
   "config_panel": {
     "title": "TV notifications",
     "text_size": "Text size",
@@ -86,6 +110,10 @@
           "name": "Category",
           "description": "The automation's category applies if left empty."
         },
+        "apple_tv": {
+          "name": "Apple TV",
+          "description": "Every Apple TV shows it if left empty."
+        },
         "color": {
           "name": "Icon color",
           "description": "The color in settings applies if left empty."
@@ -137,6 +165,9 @@
   "exceptions": {
     "not_set_up": {
       "message": "HA2ATV Notifications is not set up. Add it in Settings > Devices & services."
+    },
+    "no_such_tv": {
+      "message": "There is no Apple TV called {name}. Add it in Settings > Devices & services > HA2ATV Notifications."
     }
   }
 }

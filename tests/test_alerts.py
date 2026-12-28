@@ -105,6 +105,58 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((len(self.queue.waiting), self.timers), (2, []))
 
 
+class SharedScreenTest(unittest.IsolatedAsyncioTestCase):
+    """The doorbell for every Apple TV and those for one each take turns."""
+
+    def setUp(self):
+        self.shown, self.timers, self.work = [], {}, []
+        self.main = self.queue("main", lambda: self.den.busy or self.bed.busy)
+        self.den = self.queue("den", lambda: self.main.busy)
+        self.bed = self.queue("bed", lambda: self.main.busy)
+
+    def queue(self, name, blocked):
+        async def show(alerts):
+            self.shown.append((name, [alert.message for alert in alerts]))
+            return len(alerts)
+
+        def later(over):
+            self.timers[name] = over
+            return lambda: self.timers.pop(name, None)
+
+        def freed():
+            for queue in (self.main, self.den, self.bed):
+                queue.go_on()
+
+        return AlertQueue(show, later, self.work.append, blocked, freed)
+
+    async def over(self, name):
+        self.timers.pop(name)()
+        while self.work:
+            await self.work.pop(0)
+
+    async def test_two_apple_tvs_do_not_wait_for_each_other(self):
+        await self.den.async_add(Alert("a"))
+        await self.bed.async_add(Alert("b"))
+        self.assertEqual(self.shown, [("den", ["a"]), ("bed", ["b"])])
+
+    async def test_one_for_all_waits_until_each_is_free(self):
+        await self.den.async_add(Alert("a"))
+        await self.bed.async_add(Alert("b"))
+        await self.main.async_add(Alert("c"))
+        await self.over("den")
+        self.assertEqual(len(self.shown), 2)
+        await self.over("bed")
+        self.assertEqual(self.shown[2:], [("main", ["c"])])
+
+    async def test_one_for_a_single_apple_tv_waits_for_one_for_all(self):
+        await self.main.async_add(Alert("a"))
+        await self.den.async_add(Alert("b"))
+        self.assertEqual(self.shown, [("main", ["a"])])
+        await self.over("main")
+        self.assertEqual(self.shown[1:], [("den", ["b"])])
+        self.assertEqual(self.den.waiting, [])
+
+
 class RenderTest(unittest.TestCase):
     """The picture must always be the right size and readable."""
 
