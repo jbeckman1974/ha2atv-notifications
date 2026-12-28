@@ -30,5 +30,6 @@ class TestAlertButton(AlertsEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Send a test alert. No copy is kept, as there is nothing to catch up on."""
         await self.screen.async_send(
-            Alert("Alerts are working", "Test alert"), keep_copy=False
+            Alert(self.screen.words["test"], self.screen.words["test_title"]),
+            keep_copy=False,
         )

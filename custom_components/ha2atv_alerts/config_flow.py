@@ -11,16 +11,33 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 from homeassistant.core import callback
-from homeassistant.helpers.selector import BooleanSelector
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from .const import (
     CONF_ADD_TO_HOME,
+    CONF_BACKGROUND,
+    CONF_ICON_COLOR,
+    CONF_ICON_SIZE,
     CONF_KEEP_COPY,
-    CONF_LARGE_TEXT,
-    CONF_LIGHT,
-    CONF_SHOW_TIME,
+    CONF_TEXT_SIZE,
+    CONF_TIME,
     DOMAIN,
 )
+from .render import BACKGROUNDS, ICON_SIZES, TEXT_SIZES, TILE_COLORS
+
+# Each choice on the options screen. The first one is what a new setup uses.
+CHOICES = {
+    CONF_TEXT_SIZE: list(TEXT_SIZES),
+    CONF_ICON_SIZE: list(ICON_SIZES),
+    CONF_ICON_COLOR: list(TILE_COLORS),
+    CONF_BACKGROUND: list(BACKGROUNDS),
+    CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
+}
 
 
 class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -65,17 +82,16 @@ class AlertsOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             return self.async_create_entry(data=user_input)
         now = self.config_entry.options
-        return self.async_show_form(
-            step_id="init",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(key, default=now.get(key, usual)): BooleanSelector()
-                    for key, usual in (
-                        (CONF_LARGE_TEXT, False),
-                        (CONF_LIGHT, False),
-                        (CONF_SHOW_TIME, True),
-                        (CONF_KEEP_COPY, True),
-                    )
-                }
-            ),
-        )
+        fields: dict[probatio.Required, Any] = {
+            probatio.Required(key, default=now.get(key, choices[0])): SelectSelector(
+                SelectSelectorConfig(
+                    options=choices,
+                    translation_key="color" if key == CONF_ICON_COLOR else key,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+            for key, choices in CHOICES.items()
+        }
+        keep = now.get(CONF_KEEP_COPY, True)
+        fields[probatio.Required(CONF_KEEP_COPY, default=keep)] = BooleanSelector()
+        return self.async_show_form(step_id="init", data_schema=probatio.Schema(fields))

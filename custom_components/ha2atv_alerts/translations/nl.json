@@ -1,0 +1,120 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Meldingen tonen op Apple TV",
+        "description": "HA2ATV Alerts voegt een deurbel toe aan Apple Home. Bij elk bericht gaat de deurbel en verschijnt het bericht op Apple TV, boven Apples eigen regel dat er iemand aan de deur is.\n\nOpen na het instellen de meldingen in Home Assistant en scan de QR-code met je iPhone.",
+        "data": {
+          "add_to_home": "Deurbel toevoegen aan Apple Home",
+          "keep_copy": "Een kopie van elke melding bewaren in Home Assistant"
+        },
+        "data_description": {
+          "add_to_home": "Alleen uitzetten om HomeKit Bridge zelf in te stellen.",
+          "keep_copy": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tv-meldingen",
+        "data": {
+          "text_size": "Tekstgrootte",
+          "icon_size": "Pictogramgrootte",
+          "icon_color": "Pictogramkleur",
+          "background": "Achtergrond",
+          "time": "Tijd",
+          "keep_copy": "Een kopie van elke melding bewaren in Home Assistant"
+        },
+        "data_description": {
+          "icon_color": "Voor meldingen zonder eigen kleur.",
+          "time": "Automatisch volgt het land in Home Assistant.",
+          "keep_copy": "Kopieën blijven bij de meldingen staan tot je ze sluit, en verschijnen in HA2ATV."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "doorbell": {
+        "name": "Deurbel"
+      }
+    },
+    "button": {
+      "test_alert": {
+        "name": "Testmelding sturen"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Melding tonen op Apple TV",
+      "description": "Toont een bericht op Apple TV, boven op wat er speelt.",
+      "fields": {
+        "message": {
+          "name": "Bericht",
+          "description": "Er passen ongeveer vijf regels op het scherm."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Korte kop naast het pictogram."
+        },
+        "icon": {
+          "name": "Pictogram",
+          "description": "Zonder keuze verschijnt het HA2ATV-pictogram."
+        },
+        "color": {
+          "name": "Pictogramkleur",
+          "description": "Zonder keuze geldt de kleur uit de instellingen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "blue": "Blauw",
+        "green": "Groen",
+        "orange": "Oranje",
+        "red": "Rood",
+        "purple": "Paars",
+        "gray": "Grijs"
+      }
+    },
+    "text_size": {
+      "options": {
+        "standard": "Standaard",
+        "large": "Groot",
+        "extra_large": "Extra groot"
+      }
+    },
+    "icon_size": {
+      "options": {
+        "standard": "Standaard",
+        "small": "Klein",
+        "none": "Geen pictogram"
+      }
+    },
+    "background": {
+      "options": {
+        "dark": "Donker",
+        "black": "Zwart",
+        "light": "Licht"
+      }
+    },
+    "time": {
+      "options": {
+        "automatic": "Automatisch",
+        "12_hour": "12 uur",
+        "24_hour": "24 uur",
+        "off": "Uit"
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": {
+      "message": "HA2ATV Alerts is niet ingesteld. Voeg het toe via Instellingen > Apparaten en diensten."
+    }
+  }
+}

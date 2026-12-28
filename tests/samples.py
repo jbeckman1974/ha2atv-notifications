@@ -27,12 +27,14 @@ TIMES = {"plain": ["4:20"], "title": ["4:20"], "two": ["4:18", "4:20"],
 for name, times in TIMES.items():
     SAMPLES[name] = [replace(a, time=t) for a, t in zip(SAMPLES[name], times, strict=True)]
 out = Path(sys.argv[1])
-look = {"large": "large" in sys.argv, "light": "light" in sys.argv}
-name_end = "".join("-" + key for key, on in look.items() if on)
+# Options are given as key=value, such as text_size=large background=light.
+chosen = dict(word.split("=") for word in sys.argv[2:])
+look = render.make_look(**chosen)
+name_end = "".join("-" + value for value in chosen.values())
 sheet = Image.new("RGB", (3 * 660 + 20, 2 * 380 + 20), "#777")
 for index, (name, alerts) in enumerate(SAMPLES.items()):
-    data, count = render.draw_alerts(alerts, **look)
-    assert count == len(alerts) or look["large"], name
+    data, count = render.draw_alerts(alerts, look)
+    assert count == len(alerts) or "text_size" in chosen, name
     (out / f"{name}{name_end}.jpg").write_bytes(data)
     small = Image.open(BytesIO(data)).resize((640, 360), Image.Resampling.LANCZOS)
     sheet.paste(small, (20 + index % 3 * 660, 20 + index // 3 * 380))

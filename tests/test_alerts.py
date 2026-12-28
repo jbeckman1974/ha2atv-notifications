@@ -121,13 +121,17 @@ class RenderTest(unittest.TestCase):
 
     def test_every_look_draws_a_full_picture(self):
         alerts = [Alert("Dryer finished"), Alert("Back door is open")]
-        for large in (False, True):
-            for light in (False, True):
-                data, count = render.draw_alerts(alerts, large=large, light=light)
-                with Image.open(BytesIO(data)) as image:
-                    self.assertEqual(image.size, (1280, 720))
-                    self.assertEqual(image.convert("L").getpixel((5, 5)) > 128, light)
-                self.assertGreaterEqual(count, 1)
+        for text in render.TEXT_SIZES:
+            for icon in render.ICON_SIZES:
+                for background in render.BACKGROUNDS:
+                    look = render.make_look(text, icon, "red", background)
+                    for some in (alerts, alerts[:1], [Alert("Dryer", time="4:20")]):
+                        data, count = render.draw_alerts(some, look)
+                        with Image.open(BytesIO(data)) as image:
+                            self.assertEqual(image.size, (1280, 720))
+                            corner = image.convert("L").getpixel((5, 5))
+                        self.assertEqual(corner > 128, background == "light")
+                        self.assertGreaterEqual(count, 1)
 
     def test_the_tile_takes_the_chosen_color(self):
         for name, color in render.TILE_COLORS.items():

@@ -1,0 +1,120 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mostrar avisos en el Apple TV",
+        "description": "HA2ATV Alerts añade un timbre a Apple Home. Cada mensaje hace sonar el timbre y aparece en el Apple TV, encima de la línea de Apple que avisa de que hay alguien en la puerta.\n\nDespués de configurarlo, abre las notificaciones de Home Assistant y escanea el código QR con el iPhone.",
+        "data": {
+          "add_to_home": "Añadir el timbre a Apple Home",
+          "keep_copy": "Guardar una copia de cada aviso en Home Assistant"
+        },
+        "data_description": {
+          "add_to_home": "Desactívalo solo para configurar HomeKit Bridge por tu cuenta.",
+          "keep_copy": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Avisos en la TV",
+        "data": {
+          "text_size": "Tamaño del texto",
+          "icon_size": "Tamaño del icono",
+          "icon_color": "Color del icono",
+          "background": "Fondo",
+          "time": "Hora",
+          "keep_copy": "Guardar una copia de cada aviso en Home Assistant"
+        },
+        "data_description": {
+          "icon_color": "Para avisos sin color propio.",
+          "time": "Automático sigue el país configurado en Home Assistant.",
+          "keep_copy": "Las copias siguen en las notificaciones hasta que se descartan, y aparecen en HA2ATV."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "doorbell": {
+        "name": "Timbre"
+      }
+    },
+    "button": {
+      "test_alert": {
+        "name": "Enviar un aviso de prueba"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Mostrar un aviso en el Apple TV",
+      "description": "Muestra un mensaje en el Apple TV, encima de lo que se esté reproduciendo.",
+      "fields": {
+        "message": {
+          "name": "Mensaje",
+          "description": "Caben unas cinco líneas en pantalla."
+        },
+        "title": {
+          "name": "Título",
+          "description": "Encabezado corto junto al icono."
+        },
+        "icon": {
+          "name": "Icono",
+          "description": "Si se deja vacío, aparece el icono de HA2ATV."
+        },
+        "color": {
+          "name": "Color del icono",
+          "description": "Si se deja vacío, se usa el color de los ajustes."
+        }
+      }
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "blue": "Azul",
+        "green": "Verde",
+        "orange": "Naranja",
+        "red": "Rojo",
+        "purple": "Morado",
+        "gray": "Gris"
+      }
+    },
+    "text_size": {
+      "options": {
+        "standard": "Estándar",
+        "large": "Grande",
+        "extra_large": "Muy grande"
+      }
+    },
+    "icon_size": {
+      "options": {
+        "standard": "Estándar",
+        "small": "Pequeño",
+        "none": "Sin icono"
+      }
+    },
+    "background": {
+      "options": {
+        "dark": "Oscuro",
+        "black": "Negro",
+        "light": "Claro"
+      }
+    },
+    "time": {
+      "options": {
+        "automatic": "Automático",
+        "12_hour": "12 horas",
+        "24_hour": "24 horas",
+        "off": "No mostrar"
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": {
+      "message": "HA2ATV Alerts no está configurado. Añádelo en Ajustes > Dispositivos y servicios."
+    }
+  }
+}

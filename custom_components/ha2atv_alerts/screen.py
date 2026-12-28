@@ -3,7 +3,6 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from functools import partial
 import logging
 from pathlib import Path
 import shlex
@@ -20,15 +19,18 @@ from homeassistant.util import dt as dt_util
 from .alert_queue import Alert, AlertQueue
 from .const import (
     CLIP_TIMEOUT_SECONDS,
+    CONF_BACKGROUND,
+    CONF_ICON_COLOR,
+    CONF_ICON_SIZE,
     CONF_KEEP_COPY,
-    CONF_LARGE_TEXT,
-    CONF_LIGHT,
-    CONF_SHOW_TIME,
+    CONF_TEXT_SIZE,
+    CONF_TIME,
     DOMAIN,
     POPUP_SECONDS,
     TWELVE_HOUR_COUNTRIES,
 )
-from .render import draw_alerts
+from .render import draw_alerts, make_look
+from .words import words
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,13 +63,14 @@ class AlertScreen:
         self._picture = folder / "alert.jpg"
         self._clip = folder / "alert.mp4"
         self._has_clip = False
+        self.words = words(hass.config.language)
         self._queue = AlertQueue(self._async_show, self._call_later, self._run)
 
     async def async_start(self) -> None:
         """Bring back the last picture, or draw a first one."""
         self.image = await self.hass.async_add_executor_job(self._read_picture)
         if self.image is None:
-            await self._async_draw([Alert("Alerts will show here", "TV alerts")])
+            await self._async_draw([Alert(self.words["first"], self.words["first_title"])])
         else:
             self._has_clip = await self.hass.async_add_executor_job(self._clip.exists)
 
@@ -75,10 +78,9 @@ class AlertScreen:
         """Show an alert on the television, now or once the current one is over."""
         if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
             persistent_notification.async_create(
-                self.hass, alert.message, alert.title or "TV alert"
+                self.hass, alert.message, alert.title or self.words["new"]
             )
-        if self.entry.options.get(CONF_SHOW_TIME, True):
-            alert = replace(alert, time=self._time_now())
+        alert = replace(alert, time=self._time_now())
         await self._queue.async_add(alert)
 
     @callback
@@ -98,9 +100,15 @@ class AlertScreen:
             return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
         return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
 
-    def _time_now(self) -> str:
+    def _time_now(self) -> str | None:
+        clock = self.entry.options.get(CONF_TIME, "automatic")
+        if clock == "off":
+            return None
+        if clock == "automatic":
+            twelve = self.hass.config.country in TWELVE_HOUR_COUNTRIES
+            clock = "12_hour" if twelve else "24_hour"
         now = dt_util.now()
-        if self.hass.config.country in TWELVE_HOUR_COUNTRIES:
+        if clock == "12_hour":
             return f"{now.hour % 12 or 12}:{now:%M}"
         return f"{now:%H:%M}"
 
@@ -134,13 +142,14 @@ class AlertScreen:
 
     async def _async_draw(self, alerts: list[Alert]) -> int:
         options = self.entry.options
-        draw = partial(
-            draw_alerts,
-            alerts,
-            large=options.get(CONF_LARGE_TEXT, False),
-            light=options.get(CONF_LIGHT, False),
+        look = make_look(
+            options.get(CONF_TEXT_SIZE, "standard"),
+            options.get(CONF_ICON_SIZE, "standard"),
+            options.get(CONF_ICON_COLOR, "blue"),
+            options.get(CONF_BACKGROUND, "dark"),
+            self.words["new"],
         )
-        image, shown = await self.hass.async_add_executor_job(draw)
+        image, shown = await self.hass.async_add_executor_job(draw_alerts, alerts, look)
         await self.hass.async_add_executor_job(_replace, self._picture, image)
         self.image = image
         self._has_clip = await self._async_make_clip()

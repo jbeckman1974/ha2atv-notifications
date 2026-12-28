@@ -1,0 +1,120 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Afficher des alertes sur l’Apple TV",
+        "description": "HA2ATV Alerts ajoute une sonnette à Apple Home. Chaque message fait sonner la sonnette et s’affiche sur l’Apple TV, au-dessus de la ligne d’Apple qui signale une personne à la porte.\n\nAprès la configuration, ouvrez les notifications de Home Assistant et scannez le code QR avec votre iPhone.",
+        "data": {
+          "add_to_home": "Ajouter la sonnette à Apple Home",
+          "keep_copy": "Garder une copie de chaque alerte dans Home Assistant"
+        },
+        "data_description": {
+          "add_to_home": "À désactiver uniquement pour configurer HomeKit Bridge vous-même.",
+          "keep_copy": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alertes TV",
+        "data": {
+          "text_size": "Taille du texte",
+          "icon_size": "Taille de l’icône",
+          "icon_color": "Couleur de l’icône",
+          "background": "Arrière-plan",
+          "time": "Heure",
+          "keep_copy": "Garder une copie de chaque alerte dans Home Assistant"
+        },
+        "data_description": {
+          "icon_color": "Pour les alertes sans couleur choisie.",
+          "time": "Automatique suit le pays défini dans Home Assistant.",
+          "keep_copy": "Les copies restent dans les notifications jusqu’à leur suppression et apparaissent dans HA2ATV."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "doorbell": {
+        "name": "Sonnette"
+      }
+    },
+    "button": {
+      "test_alert": {
+        "name": "Envoyer une alerte de test"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Afficher une alerte sur l’Apple TV",
+      "description": "Affiche un message sur l’Apple TV, par-dessus la lecture en cours.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Environ cinq lignes tiennent à l’écran."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Titre court à côté de l’icône."
+        },
+        "icon": {
+          "name": "Icône",
+          "description": "L’icône HA2ATV apparaît si ce champ est vide."
+        },
+        "color": {
+          "name": "Couleur de l’icône",
+          "description": "La couleur des réglages s’applique si ce champ est vide."
+        }
+      }
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "blue": "Bleu",
+        "green": "Vert",
+        "orange": "Orange",
+        "red": "Rouge",
+        "purple": "Violet",
+        "gray": "Gris"
+      }
+    },
+    "text_size": {
+      "options": {
+        "standard": "Standard",
+        "large": "Grande",
+        "extra_large": "Très grande"
+      }
+    },
+    "icon_size": {
+      "options": {
+        "standard": "Standard",
+        "small": "Petite",
+        "none": "Aucune icône"
+      }
+    },
+    "background": {
+      "options": {
+        "dark": "Sombre",
+        "black": "Noir",
+        "light": "Clair"
+      }
+    },
+    "time": {
+      "options": {
+        "automatic": "Automatique",
+        "12_hour": "12 heures",
+        "24_hour": "24 heures",
+        "off": "Masquée"
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": {
+      "message": "HA2ATV Alerts n’est pas configuré. Ajoutez-le dans Paramètres > Appareils et services."
+    }
+  }
+}

@@ -25,7 +25,7 @@ type Color = tuple[int, int, int]
 
 @dataclass(frozen=True, slots=True)
 class Look:
-    """The colors and largest text sizes of the picture."""
+    """The colors and largest sizes of the picture."""
 
     top: Color = (58, 58, 62)
     bottom: Color = (30, 30, 33)
@@ -37,20 +37,55 @@ class Look:
     title_size: int = 84
     message_size: int = 84
     row_size: int = 76
+    icon_size: int = 168
+    icon_color: str = "blue"
+    fallback: str = "New alert"
 
-    @classmethod
-    def of(cls, large: bool = False, light: bool = False) -> Look:
-        """Return the look for the chosen options."""
-        sizes = {"plain_size": 128, "title_size": 104, "message_size": 104, "row_size": 88}
-        colors = {
-            "top": (250, 250, 252),
-            "bottom": (229, 229, 234),
-            "title": (0, 0, 0),
-            "message": (44, 44, 46),
-            "line": (190, 190, 196),
-            "time": (99, 99, 102),
-        }
-        return cls(**(sizes if large else {}), **(colors if light else {}))
+
+TEXT_SIZES: dict[str, dict[str, int]] = {
+    "standard": {},
+    "large": {"plain_size": 128, "title_size": 104, "message_size": 104, "row_size": 88},
+    "extra_large": {
+        "plain_size": 152,
+        "title_size": 124,
+        "message_size": 124,
+        "row_size": 100,
+    },
+}
+ICON_SIZES: dict[str, dict[str, int]] = {
+    "standard": {},
+    "small": {"icon_size": 116},
+    "none": {"icon_size": 0},
+}
+BACKGROUNDS: dict[str, dict[str, Color]] = {
+    "dark": {},
+    "black": {"top": (0, 0, 0), "bottom": (0, 0, 0), "line": (72, 72, 74)},
+    "light": {
+        "top": (250, 250, 252),
+        "bottom": (229, 229, 234),
+        "title": (0, 0, 0),
+        "message": (44, 44, 46),
+        "line": (190, 190, 196),
+        "time": (99, 99, 102),
+    },
+}
+
+
+def make_look(
+    text_size: str = "standard",
+    icon_size: str = "standard",
+    icon_color: str = "blue",
+    background: str = "dark",
+    fallback: str = "New alert",
+) -> Look:
+    """Return the look for the chosen options."""
+    return Look(
+        **TEXT_SIZES[text_size],
+        **ICON_SIZES[icon_size],
+        **BACKGROUNDS[background],
+        icon_color=icon_color,
+        fallback=fallback,
+    )
 
 
 _WHITE = (255, 255, 255)
@@ -66,6 +101,7 @@ TILE_COLORS: dict[str, Color] = {
 }
 _MARGIN = 64
 _LINE = 1.16
+_CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
 # Apple TV puts a small time badge over the bottom right corner of the picture.
 _BADGE_LEFT, _BADGE_TOP = 1072, 590
 
@@ -161,7 +197,7 @@ def _draw_lines(
     y = middle - (len(lines) - 1) * step / 2
     for line in lines:
         # Centre on the capital letters, so text looks level beside the icon.
-        draw.text((left, y + font.size * 0.364), line, font=font, fill=fill, anchor="ls")
+        draw.text((left, y + font.size * _CAPITALS), line, font=font, fill=fill, anchor="ls")
         y += step
 
 
@@ -173,12 +209,18 @@ def _time_width(alerts: list[Alert]) -> int:
 
 
 def _draw_time(
-    draw: ImageDraw.ImageDraw, time: str | None, right: int, middle: float, look: Look
+    draw: ImageDraw.ImageDraw,
+    time: str | None,
+    right: int,
+    middle: float,
+    beside: int,
+    look: Look,
 ) -> None:
+    """Draw the time on the same baseline as the words of size `beside`."""
     if time:
         font = _font(_MEDIUM, MIN_SIZE)
-        left = round(right - font.getlength(time))
-        _draw_lines(draw, [time], font, left, middle, look.time)
+        spot = (right, middle + beside * _CAPITALS)
+        draw.text(spot, time, font=font, fill=look.time, anchor="rs")
 
 
 @lru_cache(maxsize=8)
@@ -208,7 +250,7 @@ def _background(look: Look) -> Image.Image:
 
 
 def _paste_icon(
-    image: Image.Image, alert: Alert, left: int, top: int, size: int
+    image: Image.Image, alert: Alert, left: int, top: int, size: int, look: Look
 ) -> None:
     """Draw the chosen icon on a colored tile, or the HA2ATV logo if there is none."""
     glyph = round(size * 0.76)
@@ -217,7 +259,7 @@ def _paste_icon(
         # The logo has no empty border of its own, unlike the icons.
         glyph = round(size * 0.62)
         mask = _logo_mask(glyph)
-    color = TILE_COLORS.get(alert.color or "blue", _BLUE)
+    color = TILE_COLORS[alert.color or look.icon_color]
     tile = Image.new("RGB", (size, size), color)
     inset = (size - glyph) // 2
     tile.paste(_WHITE, (inset, inset, inset + glyph, inset + glyph), mask)
@@ -227,29 +269,37 @@ def _paste_icon(
 def _draw_one(alert: Alert, look: Look) -> Image.Image:
     image = _background(look)
     draw = ImageDraw.Draw(image)
-    size, gap = 168, 36
     title = clean(alert.title or "").replace("\n", " ")
-    message = clean(alert.message) or "New alert"
+    message = clean(alert.message) or look.fallback
+    icon = look.icon_size
+    # The top row holds the icon, the title and the time, whichever there are.
+    head = icon or (round(look.title_size * _LINE) if title or alert.time else 0)
+    gap = (36 if icon else 20) if head else 0
     wide = WIDTH - 2 * _MARGIN
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    tall = HEIGHT - 2 * 48 - size - gap
+    tall = HEIGHT - 2 * 48 - head - gap
     lines, font = _fit(message, path, wide, tall, largest)
     block = len(lines) * font.size * _LINE
-    if (HEIGHT + size + gap + block) / 2 > _BADGE_TOP:
+    if (HEIGHT + head + gap + block) / 2 > _BADGE_TOP:
         lines, font = _fit(message, path, _BADGE_LEFT - _MARGIN, tall, largest)
         block = len(lines) * font.size * _LINE
-    # Keep the icon and the words together, in the middle of the picture.
-    top = round((HEIGHT - size - gap - block) / 2)
-    _paste_icon(image, alert, _MARGIN, top, size)
-    _draw_time(draw, alert.time, WIDTH - _MARGIN, top + size / 2, look)
+    # Keep the top row and the words together, in the middle of the picture.
+    top = round((HEIGHT - head - gap - block) / 2)
+    left = _MARGIN
+    if icon:
+        _paste_icon(image, alert, _MARGIN, top, icon, look)
+        left += icon + 36
+    beside = MIN_SIZE
     if title:
-        left = _MARGIN + size + 32
-        wide = WIDTH - _MARGIN - left - _time_width([alert])
-        heading, bold = _fit(title, _SEMIBOLD, wide, size, look.title_size)
-        _draw_lines(draw, heading, bold, left, top + size / 2, look.title)
-    middle = top + size + gap + block / 2
+        room = WIDTH - _MARGIN - left - _time_width([alert])
+        heading, bold = _fit(title, _SEMIBOLD, room, head, look.title_size)
+        _draw_lines(draw, heading, bold, left, top + head / 2, look.title)
+        if len(heading) == 1:
+            beside = bold.size
+    _draw_time(draw, alert.time, WIDTH - _MARGIN, top + head / 2, beside, look)
+    middle = top + head + gap + block / 2
     fill = look.message if title else look.title
     _draw_lines(draw, lines, font, _MARGIN, middle, fill)
     return image
@@ -258,12 +308,12 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
 def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     edge = 24
-    # Three rows sit a little higher, so the last time stays above Apple's badge.
-    first = 8 if len(alerts) == 3 else edge
     count = len(alerts)
     row = (HEIGHT - 2 * edge) / count
-    tile = min(168, round(row) - 36)
-    left = _MARGIN + tile + 32
+    # Three rows sit a little higher, so the last time stays above Apple's badge.
+    first = 8 if count == 3 else edge
+    tile = min(look.icon_size, round(row * 0.66))
+    left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
     # The last of four times would sit under Apple's badge, so the column moves in.
     right = WIDTH - _MARGIN if count < 4 else _BADGE_LEFT - 12
@@ -272,7 +322,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     else:
         widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
     texts = [
-        (clean(a.title or "").replace("\n", " "), clean(a.message) or "New alert")
+        (clean(a.title or "").replace("\n", " "), clean(a.message) or look.fallback)
         for a in alerts
     ]
     for size in range(look.row_size, MIN_SIZE - 1, -4):
@@ -283,7 +333,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
             body = (medium, look.message) if title else (bold, look.title)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]
             blocks.append(lines)
-        if all(len(lines) * size * _LINE <= row - 16 for lines in blocks):
+        if all(len(lines) * size * _LINE <= row - 24 for lines in blocks):
             break
     else:
         return None
@@ -294,22 +344,20 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
         if index:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
-        _paste_icon(
-            image, alerts[index], _MARGIN, round(top + (row - tile) / 2), tile
-        )
+        if tile:
+            icon_top = round(top + (row - tile) / 2)
+            _paste_icon(image, alerts[index], _MARGIN, icon_top, tile, look)
         y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
-        _draw_time(draw, alerts[index].time, right, y, look)
+        _draw_time(draw, alerts[index].time, right, y, size, look)
         for line, font, fill in lines:
             _draw_lines(draw, [line], font, left, y, fill)
             y += size * _LINE
     return image
 
 
-def draw_alerts(
-    alerts: list[Alert], *, large: bool = False, light: bool = False
-) -> tuple[bytes, int]:
+def draw_alerts(alerts: list[Alert], look: Look | None = None) -> tuple[bytes, int]:
     """Draw as many alerts as fit; return the JPEG and how many are in it."""
-    look = Look.of(large, light)
+    look = look or Look()
     for count in range(min(len(alerts), MAX_ROWS), 1, -1):
         if (image := _draw_rows(alerts[:count], look)) is not None:
             break

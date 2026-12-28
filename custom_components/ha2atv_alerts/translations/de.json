@@ -1,0 +1,120 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Meldungen auf dem Apple TV zeigen",
+        "description": "HA2ATV Alerts fügt Apple Home eine Türklingel hinzu. Jede Nachricht lässt sie klingeln und erscheint auf dem Apple TV, über Apples eigener Zeile, dass jemand an der Tür ist.\n\nNach der Einrichtung die Benachrichtigungen in Home Assistant öffnen und den QR-Code mit dem iPhone scannen.",
+        "data": {
+          "add_to_home": "Türklingel zu Apple Home hinzufügen",
+          "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"
+        },
+        "data_description": {
+          "add_to_home": "Nur ausschalten, um HomeKit Bridge selbst einzurichten.",
+          "keep_copy": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TV-Meldungen",
+        "data": {
+          "text_size": "Textgröße",
+          "icon_size": "Symbolgröße",
+          "icon_color": "Symbolfarbe",
+          "background": "Hintergrund",
+          "time": "Uhrzeit",
+          "keep_copy": "Eine Kopie jeder Meldung in Home Assistant behalten"
+        },
+        "data_description": {
+          "icon_color": "Gilt für Meldungen ohne eigene Farbe.",
+          "time": "Automatisch richtet sich nach dem Land in Home Assistant.",
+          "keep_copy": "Kopien bleiben in den Benachrichtigungen, bis sie verworfen werden, und erscheinen in HA2ATV."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "doorbell": {
+        "name": "Türklingel"
+      }
+    },
+    "button": {
+      "test_alert": {
+        "name": "Testmeldung senden"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Meldung auf dem Apple TV zeigen",
+      "description": "Zeigt eine Nachricht auf dem Apple TV, über dem laufenden Inhalt.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Etwa fünf Zeilen passen auf den Bildschirm."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Kurze Überschrift neben dem Symbol."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Ohne Auswahl erscheint das HA2ATV-Symbol."
+        },
+        "color": {
+          "name": "Symbolfarbe",
+          "description": "Ohne Auswahl gilt die Farbe aus den Einstellungen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "blue": "Blau",
+        "green": "Grün",
+        "orange": "Orange",
+        "red": "Rot",
+        "purple": "Violett",
+        "gray": "Grau"
+      }
+    },
+    "text_size": {
+      "options": {
+        "standard": "Standard",
+        "large": "Groß",
+        "extra_large": "Sehr groß"
+      }
+    },
+    "icon_size": {
+      "options": {
+        "standard": "Standard",
+        "small": "Klein",
+        "none": "Kein Symbol"
+      }
+    },
+    "background": {
+      "options": {
+        "dark": "Dunkel",
+        "black": "Schwarz",
+        "light": "Hell"
+      }
+    },
+    "time": {
+      "options": {
+        "automatic": "Automatisch",
+        "12_hour": "12 Stunden",
+        "24_hour": "24 Stunden",
+        "off": "Aus"
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": {
+      "message": "HA2ATV Alerts ist nicht eingerichtet. In Einstellungen > Geräte & Dienste hinzufügen."
+    }
+  }
+}

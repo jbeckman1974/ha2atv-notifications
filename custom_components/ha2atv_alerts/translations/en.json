@@ -20,13 +20,16 @@
       "init": {
         "title": "TV alerts",
         "data": {
-          "large_text": "Large text",
-          "light": "Light background",
-          "show_time": "Show the time",
+          "text_size": "Text size",
+          "icon_size": "Icon size",
+          "icon_color": "Icon color",
+          "background": "Background",
+          "time": "Time",
           "keep_copy": "Keep a copy of each alert in Home Assistant"
         },
         "data_description": {
-          "show_time": "When Home Assistant sent the alert.",
+          "icon_color": "For alerts without a color of their own.",
+          "time": "Automatic follows the country set in Home Assistant.",
           "keep_copy": "Copies stay in Notifications until dismissed, and appear in HA2ATV."
         }
       }
@@ -63,14 +66,9 @@
         },
         "color": {
           "name": "Icon color",
-          "description": "Blue if left empty."
+          "description": "The color in settings applies if left empty."
         }
       }
-    }
-  },
-  "exceptions": {
-    "not_set_up": {
-      "message": "HA2ATV Alerts is not set up. Add it in Settings > Devices & services."
     }
   },
   "selector": {
@@ -83,6 +81,40 @@
         "purple": "Purple",
         "gray": "Gray"
       }
+    },
+    "text_size": {
+      "options": {
+        "standard": "Standard",
+        "large": "Large",
+        "extra_large": "Extra large"
+      }
+    },
+    "icon_size": {
+      "options": {
+        "standard": "Standard",
+        "small": "Small",
+        "none": "No icon"
+      }
+    },
+    "background": {
+      "options": {
+        "dark": "Dark",
+        "black": "Black",
+        "light": "Light"
+      }
+    },
+    "time": {
+      "options": {
+        "automatic": "Automatic",
+        "12_hour": "12-hour",
+        "24_hour": "24-hour",
+        "off": "Off"
+      }
+    }
+  },
+  "exceptions": {
+    "not_set_up": {
+      "message": "HA2ATV Alerts is not set up. Add it in Settings > Devices & services."
     }
   }
 }
