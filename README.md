@@ -75,6 +75,7 @@ Go to **Settings > Devices & services > HA2ATV Alerts** and select **Configure**
 
 - **Large text**
 - **Light background**
+- **Show the time**: when Home Assistant sent the alert. The 12 or 24 hour clock follows the country set in Home Assistant
 - **Keep a copy of each alert in Home Assistant**: copies stay in Notifications until dismissed
 
 ## Good to know

@@ -107,7 +107,14 @@ class RenderTest(unittest.TestCase):
 
     def test_words_stay_clear_of_the_time_badge(self):
         long = "word " * 200
-        for alerts in ([Alert(long, "T")], [Alert(long)], [Alert("Back door is wide open now")] * 3):
+        for alerts in (
+            [Alert(long, "T", time="23:58")],
+            [Alert(long)],
+            [Alert("Back door is wide open now")] * 3,
+            [Alert("Back door open", time="23:58")] * 3,
+            [Alert("Door", time="23:58")] * 4,
+            [Alert("Back door", "Security", time="23:58")] * 2,
+        ):
             with Image.open(BytesIO(render.draw_alerts(alerts)[0])) as image:
                 corner = image.convert("L").crop((render._BADGE_LEFT + 4, 610, 1250, 690))
                 self.assertLess(corner.getextrema()[1], 110)

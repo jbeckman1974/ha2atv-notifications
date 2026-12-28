@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from functools import partial
 import logging
 from pathlib import Path
@@ -14,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
 
 from .alert_queue import Alert, AlertQueue
 from .const import (
@@ -21,8 +23,10 @@ from .const import (
     CONF_KEEP_COPY,
     CONF_LARGE_TEXT,
     CONF_LIGHT,
+    CONF_SHOW_TIME,
     DOMAIN,
     POPUP_SECONDS,
+    TWELVE_HOUR_COUNTRIES,
 )
 from .render import draw_alerts
 
@@ -73,6 +77,8 @@ class AlertScreen:
             persistent_notification.async_create(
                 self.hass, alert.message, alert.title or "TV alert"
             )
+        if self.entry.options.get(CONF_SHOW_TIME, True):
+            alert = replace(alert, time=self._time_now())
         await self._queue.async_add(alert)
 
     @callback
@@ -91,6 +97,12 @@ class AlertScreen:
         if self._has_clip:
             return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
         return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+
+    def _time_now(self) -> str:
+        now = dt_util.now()
+        if self.hass.config.country in TWELVE_HOUR_COUNTRIES:
+            return f"{now.hour % 12 or 12}:{now:%M}"
+        return f"{now:%H:%M}"
 
     def _read_picture(self) -> bytes | None:
         try:

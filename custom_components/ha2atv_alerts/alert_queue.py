@@ -14,6 +14,7 @@ class Alert:
     message: str
     title: str | None = None
     icon: str | None = None
+    time: str | None = None
 
 
 class AlertQueue:

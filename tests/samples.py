@@ -1,5 +1,6 @@
 """Draws one of each style so a person can look at them: python tests/samples.py OUT_DIR."""
 
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 import sys
@@ -17,6 +18,10 @@ SAMPLES = {
                    "you stop it from the app", "Garage", "mdi:garage-open")],
     "accents": [Alert("Wäsche fertig. Il a gelé cette nuit à −3 °C 🧺", "Énergie")],
 }
+TIMES = {"plain": ["4:20"], "title": ["4:20"], "two": ["4:18", "4:20"],
+         "three": ["10:42", "11:05", "11:06"], "long": ["9:05"], "accents": ["16:20"]}
+for name, times in TIMES.items():
+    SAMPLES[name] = [replace(a, time=t) for a, t in zip(SAMPLES[name], times, strict=True)]
 out = Path(sys.argv[1])
 look = {"large": "large" in sys.argv, "light": "light" in sys.argv}
 name_end = "".join("-" + key for key, on in look.items() if on)

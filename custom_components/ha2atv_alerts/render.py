@@ -32,6 +32,7 @@ class Look:
     title: Color = (255, 255, 255)
     message: Color = (229, 229, 234)
     line: Color = (92, 92, 98)
+    time: Color = (174, 174, 178)
     plain_size: int = 100
     title_size: int = 84
     message_size: int = 84
@@ -47,6 +48,7 @@ class Look:
             "title": (0, 0, 0),
             "message": (44, 44, 46),
             "line": (190, 190, 196),
+            "time": (99, 99, 102),
         }
         return cls(**(sizes if large else {}), **(colors if light else {}))
 
@@ -154,6 +156,22 @@ def _draw_lines(
         y += step
 
 
+def _time_width(alerts: list[Alert]) -> int:
+    """Return the room to leave for the time, with a gap before it."""
+    font = _font(_MEDIUM, MIN_SIZE)
+    widest = max(font.getlength(alert.time or "") for alert in alerts)
+    return round(widest) + 32 if widest else 0
+
+
+def _draw_time(
+    draw: ImageDraw.ImageDraw, time: str | None, right: int, middle: float, look: Look
+) -> None:
+    if time:
+        font = _font(_MEDIUM, MIN_SIZE)
+        left = round(right - font.getlength(time))
+        _draw_lines(draw, [time], font, left, middle, look.time)
+
+
 @lru_cache(maxsize=8)
 def _rounded(size: tuple[int, int], radius: int) -> Image.Image:
     big = Image.new("L", (size[0] * 4, size[1] * 4))
@@ -215,9 +233,10 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
     # Keep the icon and the words together, in the middle of the picture.
     top = round((HEIGHT - size - gap - block) / 2)
     _paste_icon(image, alert.icon, _MARGIN, top, size)
+    _draw_time(draw, alert.time, WIDTH - _MARGIN, top + size / 2, look)
     if title:
         left = _MARGIN + size + 32
-        wide = WIDTH - _MARGIN - left
+        wide = WIDTH - _MARGIN - left - _time_width([alert])
         heading, bold = _fit(title, _SEMIBOLD, wide, size, look.title_size)
         _draw_lines(draw, heading, bold, left, top + size / 2, look.title)
     middle = top + size + gap + block / 2
@@ -229,11 +248,19 @@ def _draw_one(alert: Alert, look: Look) -> Image.Image:
 def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     edge = 24
+    # Three rows sit a little higher, so the last time stays above Apple's badge.
+    first = 8 if len(alerts) == 3 else edge
     count = len(alerts)
     row = (HEIGHT - 2 * edge) / count
     tile = min(168, round(row) - 36)
     left = _MARGIN + tile + 32
-    widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
+    room = _time_width(alerts)
+    # The last of four times would sit under Apple's badge, so the column moves in.
+    right = WIDTH - _MARGIN if count < 4 else _BADGE_LEFT - 12
+    if room:
+        widths = [right - room - left] * count
+    else:
+        widths = [WIDTH - _MARGIN - left] * (count - 1) + [_BADGE_LEFT - left]
     texts = [
         (clean(a.title or "").replace("\n", " "), clean(a.message) or "New alert")
         for a in alerts
@@ -253,7 +280,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
     image = _background(look)
     draw = ImageDraw.Draw(image)
     for index, lines in enumerate(blocks):
-        top = edge + index * row
+        top = first + index * row
         if index:
             # The line starts under the words, as it does in Apple's own lists.
             draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
@@ -261,6 +288,7 @@ def _draw_rows(alerts: list[Alert], look: Look) -> Image.Image | None:
             image, alerts[index].icon, _MARGIN, round(top + (row - tile) / 2), tile
         )
         y = top + row / 2 - (len(lines) - 1) * size * _LINE / 2
+        _draw_time(draw, alerts[index].time, right, y, look)
         for line, font, fill in lines:
             _draw_lines(draw, [line], font, left, y, fill)
             y += size * _LINE

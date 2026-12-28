@@ -22,9 +22,11 @@
         "data": {
           "large_text": "Large text",
           "light": "Light background",
+          "show_time": "Show the time",
           "keep_copy": "Keep a copy of each alert in Home Assistant"
         },
         "data_description": {
+          "show_time": "When Home Assistant sent the alert.",
           "keep_copy": "Copies stay in Notifications until dismissed, and appear in HA2ATV."
         }
       }

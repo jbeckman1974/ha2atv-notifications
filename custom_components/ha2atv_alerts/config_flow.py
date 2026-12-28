@@ -18,6 +18,7 @@ from .const import (
     CONF_KEEP_COPY,
     CONF_LARGE_TEXT,
     CONF_LIGHT,
+    CONF_SHOW_TIME,
     DOMAIN,
 )
 
@@ -72,6 +73,7 @@ class AlertsOptionsFlow(OptionsFlowWithReload):
                     for key, usual in (
                         (CONF_LARGE_TEXT, False),
                         (CONF_LIGHT, False),
+                        (CONF_SHOW_TIME, True),
                         (CONF_KEEP_COPY, True),
                     )
                 }
