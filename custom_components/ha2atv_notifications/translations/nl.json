@@ -128,6 +128,20 @@
         "urgent": {
           "name": "Dringend",
           "description": "Rood pictogram. Verschijnt vóór andere wachtende meldingen."
+        },
+        "repeat": {
+          "name": "Herhalen tot gesloten",
+          "description": "Verschijnt maximaal 30 minuten lang elke minuut opnieuw, tot de melding op Apple TV wordt gesloten. Altijd dringend."
+        }
+      }
+    },
+    "stop_repeating": {
+      "name": "Herhalen van een melding stoppen",
+      "description": "Stopt dringende meldingen die worden herhaald tot ze worden gesloten.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Zonder titel stoppen alle herhalingen."
         }
       }
     }

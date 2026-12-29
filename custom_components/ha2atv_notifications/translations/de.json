@@ -128,6 +128,20 @@
         "urgent": {
           "name": "Dringend",
           "description": "Rotes Symbol. Erscheint vor anderen wartenden Benachrichtigungen."
+        },
+        "repeat": {
+          "name": "Wiederholen, bis geschlossen",
+          "description": "Erscheint bis zu 30 Minuten lang jede Minute erneut, bis sie auf einem Apple TV geschlossen wird. Immer dringend."
+        }
+      }
+    },
+    "stop_repeating": {
+      "name": "Wiederholung einer Benachrichtigung beenden",
+      "description": "Beendet dringende Benachrichtigungen, die wiederholt werden, bis sie geschlossen werden.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Ohne Angabe enden alle Wiederholungen."
         }
       }
     }

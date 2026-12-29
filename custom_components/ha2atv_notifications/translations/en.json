@@ -128,6 +128,20 @@
         "urgent": {
           "name": "Urgent",
           "description": "Red icon. Appears before other waiting notifications."
+        },
+        "repeat": {
+          "name": "Repeat until dismissed",
+          "description": "Shows again every minute for up to 30 minutes, until closed on Apple TV. Always urgent."
+        }
+      }
+    },
+    "stop_repeating": {
+      "name": "Stop repeating a notification",
+      "description": "Stops urgent notifications that repeat until dismissed.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Every repeating notification stops if left empty."
         }
       }
     }

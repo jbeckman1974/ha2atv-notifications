@@ -20,6 +20,7 @@ class Alert:
     color: str | None = None
     urgent: bool = False  # Goes ahead of those that are not.
     sent: float = 0  # When it arrived, in seconds since 1970.
+    repeat: bool = False  # Shows again until someone closes it.
 
 
 class AlertQueue:
@@ -74,6 +75,10 @@ class AlertQueue:
         """Bring back alerts that were waiting when the last queue stopped."""
         self._waiting[:0] = alerts
         del self._waiting[MAX_WAITING:]
+
+    def drop(self, alert: Alert) -> None:
+        """Take out an alert that no longer needs to be shown."""
+        self._waiting = [held for held in self._waiting if held != alert]
 
     def resume(self) -> None:
         """Show restored alerts once a pop-up from before the restart must be over."""

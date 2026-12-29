@@ -35,6 +35,9 @@ TWELVE_HOUR_COUNTRIES: Final = frozenset(
 KEEP_WAITING_SECONDS: Final = 3600
 # A fault that sends alert after alert must not ring for hours, or fill the memory.
 MAX_WAITING: Final = 20
+# An urgent alert that repeats shows this often, and for no longer than this.
+REPEAT_SECONDS: Final = 60
+REPEAT_LIMIT_SECONDS: Final = 1800
 MAX_MESSAGE_LENGTH: Final = 2000  # More than fits on screen.
 MAX_TITLE_LENGTH: Final = 200
 MAX_COPIES: Final = 100

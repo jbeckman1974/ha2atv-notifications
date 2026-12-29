@@ -128,6 +128,20 @@
         "urgent": {
           "name": "Urgente",
           "description": "Icono rojo. Aparece antes que las demás notificaciones en espera."
+        },
+        "repeat": {
+          "name": "Repetir hasta que se cierre",
+          "description": "Vuelve a aparecer cada minuto durante un máximo de 30 minutos, hasta que se cierre en el Apple TV. Siempre es urgente."
+        }
+      }
+    },
+    "stop_repeating": {
+      "name": "Dejar de repetir una notificación",
+      "description": "Detiene las notificaciones urgentes que se repiten hasta que se cierran.",
+      "fields": {
+        "title": {
+          "name": "Título",
+          "description": "Si se deja vacío, se detienen todas las repeticiones."
         }
       }
     }

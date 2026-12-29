@@ -128,6 +128,20 @@
         "urgent": {
           "name": "Urgent",
           "description": "Icône rouge. S’affiche avant les autres notifications en attente."
+        },
+        "repeat": {
+          "name": "Répéter jusqu’à la fermeture",
+          "description": "S’affiche de nouveau chaque minute pendant 30 minutes maximum, jusqu’à sa fermeture sur l’Apple TV. Toujours urgente."
+        }
+      }
+    },
+    "stop_repeating": {
+      "name": "Arrêter la répétition d’une notification",
+      "description": "Arrête les notifications urgentes répétées jusqu’à leur fermeture.",
+      "fields": {
+        "title": {
+          "name": "Titre",
+          "description": "Sans titre, toutes les répétitions s’arrêtent."
         }
       }
     }

@@ -41,3 +41,13 @@ send:
       example: true
       selector:
         boolean:
+    repeat:
+      example: true
+      selector:
+        boolean:
+stop_repeating:
+  fields:
+    title:
+      example: Freezer
+      selector:
+        text:

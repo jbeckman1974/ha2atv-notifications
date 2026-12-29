@@ -45,6 +45,8 @@ from .const import (
 )
 from .notifications import async_follow_notifications, async_keep_copy
 from .render import Look, draw_alerts, make_look
+from .repeats import Repeats
+from .video_watch import VideoWatch
 from .words import DOOR_NOTE, words
 
 _LOGGER = logging.getLogger(__name__)
@@ -97,6 +99,7 @@ class Doorbell:
         look: Callable[[], Look],
         blocked: Callable[[], bool],
         freed: Callable[[], None],
+        repeats: Repeats,
         tv: ConfigSubentry | None = None,
     ) -> None:
         """Set up the doorbell."""
@@ -117,6 +120,11 @@ class Doorbell:
         self._drawing = asyncio.Lock()
         self._look = look
         self._store = waiting_store(hass, self.tv_id)
+        self._repeats = repeats
+        # What this doorbell showed and will show again, and which of it was last.
+        self._repeating: list[Alert] = []
+        self._last_shown: list[Alert] = []
+        self._watch = VideoWatch(hass, self._video_opened)
         self.queue = AlertQueue(
             self._async_show, self._call_later, self._run, blocked, freed, self._quiet
         )
@@ -127,7 +135,18 @@ class Doorbell:
         await self._async_draw([first])
         oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
         saved = [Alert(**alert) for alert in await self._store.async_load() or []]
-        self.queue.restore([alert for alert in saved if alert.sent > oldest])
+        kept = [alert for alert in saved if alert.sent > oldest]
+        for alert in kept:
+            if alert.repeat:
+                age = dt_util.utcnow().timestamp() - alert.sent
+                self._repeats.add(alert, age=max(age, 0))
+        self.queue.restore(kept)
+        await self._watch.async_start()
+
+    async def async_stop(self) -> None:
+        """Wait for a picture still being made, and stop following the videos."""
+        await self.async_drawn()
+        await self._watch.async_stop()
 
     async def async_add(self, alert: Alert) -> None:
         """Show an alert, now or once the current one is over."""
@@ -147,7 +166,9 @@ class Doorbell:
             saved = waiting
 
     def _waiting(self) -> list[dict[str, Any]]:
-        return [asdict(alert) for alert in self.queue.waiting]
+        waiting = self.queue.waiting
+        again = [alert for alert in self._repeating if alert not in waiting]
+        return [asdict(alert) for alert in (*again, *waiting)]
 
     @callback
     def _save_waiting(self) -> None:
@@ -161,12 +182,45 @@ class Doorbell:
         Home Assistant sets HomeKit cameras up to pass video through unchanged, so
         this has to be real H.264 video. The picture alone is only a fallback.
         """
+        report = self._watch.options if self._last_shown else ""
         if self._has_clip:
-            return f"-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
-        return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+            return f"{report}-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
+        return f"{report}-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
 
     def _quiet(self) -> None:
-        self._run(self._async_clear())
+        if not self._last_shown:  # One that repeats stays for who opens the camera.
+            self._run(self._async_clear())
+
+    def _video_opened(self) -> Callable[[], None]:
+        """Return what to do if the video that starts now is closed."""
+        shown = list(self._last_shown)
+
+        def _closed() -> None:
+            for alert in shown:
+                self._repeats.stop(alert)
+
+        return _closed
+
+    def _show_again(self, alert: Alert) -> Callable[[], None]:
+        return lambda: self._run(self._async_show_again(alert))
+
+    async def _async_show_again(self, alert: Alert) -> None:
+        try:
+            await self.async_add(alert)
+        except Exception:
+            _LOGGER.exception("Could not show an urgent notification again")
+
+    def forget(self, alert: Alert, closed: bool) -> None:
+        """Do not show an alert again. One not shown yet still shows, unless closed."""
+        if closed:
+            self.queue.drop(alert)
+        if alert in self._repeating:
+            self._repeating.remove(alert)
+        if alert in self._last_shown:
+            self._last_shown.remove(alert)
+            if not self._last_shown and not self.queue.busy:
+                self._quiet()
+        self._save_waiting()
 
     async def _async_clear(self) -> None:
         """Take an alert out of the camera, which everyone in Apple Home can open."""
@@ -192,12 +246,18 @@ class Doorbell:
         shown = await self._async_draw(alerts)
         if self.queue.stopped:
             return 0
+        first_time = [alert for alert in alerts[:shown] if alert not in self._repeating]
+        self._last_shown = [alert for alert in alerts[:shown] if alert in self._repeats]
+        for alert in self._last_shown:
+            if alert not in self._repeating:
+                self._repeating.append(alert)
+            self._repeats.shown(alert, self._show_again(alert))
         self._save_waiting()
         # Apple TV asks for the picture as soon as the bell rings, so it goes first.
         if self.on_picture:
             self.on_picture()
         if self.on_ring:
-            self.on_ring(alerts[:shown])
+            self.on_ring(first_time)
         return shown
 
     async def _async_draw(
@@ -259,12 +319,19 @@ class AlertScreen:
         """Set up the screen."""
         self.hass = hass
         self.entry = entry
+        self.repeats = Repeats(self._later, self._stopped_repeating)
         self.main = Doorbell(
-            hass, entry, self._look, self._any_tv_busy, self._go_on
+            hass, entry, self._look, self._any_tv_busy, self._go_on, self.repeats
         )
         self.tvs = {
             tv.subentry_id: Doorbell(
-                hass, entry, self._look, self._main_busy, self._go_on, tv
+                hass,
+                entry,
+                self._look,
+                self._main_busy,
+                self._go_on,
+                self.repeats,
+                tv,
             )
             for tv in entry.subentries.values()
             if tv.subentry_type == SUBENTRY_APPLE_TV
@@ -321,6 +388,17 @@ class AlertScreen:
         for doorbell in self.doorbells:
             doorbell.queue.go_on()
 
+    def _later(self, seconds: float, then: Callable[[], None]) -> Callable[[], None]:
+        @callback
+        def _then(_now: object) -> None:
+            then()
+
+        return async_call_later(self.hass, seconds, _then)
+
+    def _stopped_repeating(self, alert: Alert, closed: bool) -> None:
+        for doorbell in self.doorbells:
+            doorbell.forget(alert, closed)
+
     async def async_send(
         self,
         alert: Alert,
@@ -358,6 +436,9 @@ class AlertScreen:
             sent=sent,
         )
         chosen = [self.tvs[tv] for tv in dict.fromkeys(tvs)] or [self.main]
+        if alert.repeat:
+            where = frozenset(doorbell.key for doorbell in chosen)
+            self.repeats.add(alert, (alert.title, alert.message, where))
         await asyncio.gather(*(doorbell.async_add(alert) for doorbell in chosen))
 
     @callback
@@ -431,8 +512,9 @@ class AlertScreen:
         """Show nothing more, and wait for pictures still being made."""
         for doorbell in self.doorbells:
             doorbell.queue.stop()
+        self.repeats.pause()
         for doorbell in self.doorbells:
-            await doorbell.async_drawn()
+            await doorbell.async_stop()
 
     async def async_save(self) -> None:
         """Keep what was not shown. This comes last, as more may arrive until then."""

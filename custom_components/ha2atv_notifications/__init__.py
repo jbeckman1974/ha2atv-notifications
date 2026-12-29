@@ -45,12 +45,14 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT, Platform.NOTIFY]
 
 SERVICE_SEND = "send"
+SERVICE_STOP_REPEATING = "stop_repeating"
 ATTR_MESSAGE = "message"
 ATTR_TITLE = "title"
 ATTR_COLOR = "color"
 ATTR_CATEGORY = "category"
 ATTR_APPLE_TV = "apple_tv"
 ATTR_URGENT = "urgent"
+ATTR_REPEAT = "repeat"
 URGENT_ICON = "mdi:alert"
 URGENT_COLOR = "red"
 SEND_SCHEMA = probatio.Schema(
@@ -62,15 +64,18 @@ SEND_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_CATEGORY): cv.string,
         probatio.Optional(ATTR_APPLE_TV): probatio.All(cv.ensure_list, [cv.string]),
         probatio.Optional(ATTR_URGENT, default=False): cv.boolean,
+        probatio.Optional(ATTR_REPEAT, default=False): cv.boolean,
     }
 )
+STOP_REPEATING_SCHEMA = probatio.Schema({probatio.Optional(ATTR_TITLE): cv.string})
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Add the action that sends an alert with an icon."""
 
     async def _async_send(call: ServiceCall) -> None:
-        urgent = call.data[ATTR_URGENT]
+        repeat = call.data[ATTR_REPEAT]
+        urgent = call.data[ATTR_URGENT] or repeat  # Only urgent ones repeat.
         entries: list[AlertsConfigEntry] = hass.config_entries.async_entries(DOMAIN)
         for entry in entries:
             if entry.state is ConfigEntryState.LOADED:
@@ -81,6 +86,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                         call.data.get(CONF_ICON) or (URGENT_ICON if urgent else None),
                         color=URGENT_COLOR if urgent else call.data.get(ATTR_COLOR),
                         urgent=urgent,
+                        repeat=repeat,
                     ),
                     category=call.data.get(ATTR_CATEGORY),
                     context=call.context,
@@ -91,8 +97,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             translation_domain=DOMAIN, translation_key="not_set_up"
         )
 
+    async def _async_stop_repeating(call: ServiceCall) -> None:
+        entries: list[AlertsConfigEntry] = hass.config_entries.async_entries(DOMAIN)
+        for entry in entries:
+            if entry.state is ConfigEntryState.LOADED:
+                entry.runtime_data.repeats.stop_all(call.data.get(ATTR_TITLE))
+
     async_follow_automations(hass)
     hass.services.async_register(DOMAIN, SERVICE_SEND, _async_send, SEND_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOP_REPEATING, _async_stop_repeating, STOP_REPEATING_SCHEMA
+    )
     await async_setup_page(hass)
     return True
 
