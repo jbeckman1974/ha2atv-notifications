@@ -44,12 +44,27 @@ data:
 | `icon` | No | A Material Design icon, such as `mdi:toothbrush`. The HA2ATV icon appears if left empty. |
 | `color` | No | `blue`, `green`, `orange`, `red`, `purple` or `gray`. The icon color in the settings applies if left empty. |
 | `urgent` | No | `true` gives the notification a red icon and shows it before others that are waiting. The one on screen stays until it leaves. Do not rely on it for smoke, carbon monoxide, security or medical alarms. |
+| `repeat` | No | `true` shows the notification again every minute for up to 30 minutes, until someone closes it on an Apple TV. Always urgent. See [Repeat until dismissed](#repeat-until-dismissed). |
 | `apple_tv` | No | The name of one Apple TV, or a list of names. Every Apple TV shows the notification if left empty. See [Choose the Apple TV](#choose-the-apple-tv). |
 | `category` | No | Replaces the automation's [category](#categories) for this notification. |
 
 An automation that also [creates a persistent notification](https://www.home-assistant.io/actions/persistent_notification.create/) shows twice: once from this action and once from Notifications. Use one or the other.
 
 The standard [`notify.send_message`](https://www.home-assistant.io/actions/notify.send_message/) action works too, with the HA2ATV Virtual Doorbell notify entity as its target. It takes a message and a title.
+
+### Repeat until dismissed
+
+Turn on **Repeat until dismissed** for a message that needs a response, such as an open freezer. To dismiss the notification on every Apple TV, press Back on the remote while it is on screen. Opening it full screen does not dismiss it.
+
+To stop it from an automation, such as when the freezer door closes, use the action **Stop repeating a notification** with the same title:
+
+```yaml
+action: ha2atv_notifications.stop_repeating
+data:
+  title: Freezer
+```
+
+Every repeating notification stops if `title` is left empty.
 
 ### Choose the Apple TV
 

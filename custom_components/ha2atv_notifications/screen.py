@@ -205,10 +205,15 @@ class Doorbell:
         return lambda: self._run(self._async_show_again(alert))
 
     async def _async_show_again(self, alert: Alert) -> None:
+        if alert not in self._repeats:  # Closed since the timer ran out.
+            return
         try:
             await self.async_add(alert)
         except Exception:
             _LOGGER.exception("Could not show an urgent notification again")
+        if alert not in (*self.queue.waiting, *self._last_shown):
+            # There was no room, or it could not be drawn, so try once more later.
+            self._repeats.shown(alert, self._show_again(alert))
 
     def forget(self, alert: Alert, closed: bool) -> None:
         """Do not show an alert again. One not shown yet still shows, unless closed."""
