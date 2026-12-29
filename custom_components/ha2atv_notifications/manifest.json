@@ -9,7 +9,7 @@
     "media_entertainment.tv_streaming"
   ],
   "codeowners": [
-    "@rkvlau"
+    "@nomi-digital"
   ],
   "config_flow": true,
   "connectivity": [
@@ -30,5 +30,5 @@
   "issue_tracker": "https://github.com/nomi-digital/ha2atv-notifications/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
