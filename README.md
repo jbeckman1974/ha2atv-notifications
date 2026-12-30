@@ -10,6 +10,30 @@ A free Home Assistant 'Virtual Doorbell' integration that brings your chosen not
 
 ![Apple TV 4K and its remote with two TV screens: a film with a list of three notifications in the corner, and behind it the tvOS Home Screen with a laundry notification](docs/images/tv.webp)
 
+## <picture><img src="docs/images/icon-updates.svg" width="34" height="24" alt="" align="top"></picture>Updates
+
+**1.2** · December 30, 2026
+
+- **Full-screen details:** values as a ring, bars or tiles, and longer text in full. See [details](docs/guide.md#details)
+- **Camera pictures:** a picture from any Home Assistant camera
+- **Taller notifications:** more room for longer messages, and more space in lists
+
+<details>
+<summary>Earlier versions</summary>
+
+**1.1** · December 29, 2026
+
+- **Repeat until dismissed:** urgent notifications every minute for up to 30 minutes, until someone closes them
+- **Stop repeating a notification:** an action that ends the repeats from an automation
+
+**1.0** · December 29, 2026
+
+- First release
+
+</details>
+
+[All release notes](https://github.com/nomi-digital/ha2atv-notifications/releases) · [How to update](docs/guide.md#update)
+
 ## <picture><img src="docs/images/icon-how.svg" width="34" height="24" alt="" align="top"></picture>How it works
 
 Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home. HA2ATV Notifications brings Home Assistant notifications and automations to the same feature. No doorbell or camera needed.
