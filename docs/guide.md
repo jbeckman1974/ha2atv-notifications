@@ -61,24 +61,40 @@ Add values, longer text or a camera picture to a notification. The notification 
 <img src="images/details-car.webp" width="720" alt="A Car charged notification over a paused movie. It opens full screen to show the battery at 80% in a ring, beside range, energy added, cost, charging time and finish time">
 
 ```yaml
-action: ha2atv_notifications.send
-data:
-  title: Car charged
-  message: Ready for the morning
-  icon: mdi:ev-station
-  color: green
-  details: |-
-    Battery: 80%
-    Range: 248 mi
-    Energy added: 34.2 kWh
-    Cost: $4.10
-    Charging time: 4 h 50 min
-    Finished at: 5:10 AM
+alias: Car charged
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.car_charging
+    from: "on"
+    to: "off"
+variables:
+  minutes: >-
+    {{ ((now() - trigger.from_state.last_changed)
+       .total_seconds() / 60) | int }}
+actions:
+  - action: ha2atv_notifications.send
+    data:
+      title: Car charged
+      message: Ready for the morning
+      icon: mdi:ev-station
+      color: green
+      details: |-
+        {% macro get(name) %}{{ states(
+          'sensor.' ~ name,
+          with_unit=True) }}{% endmacro %}
+        Battery: {{ get('car_battery') }}
+        Range: {{ get('car_range') }}
+        Energy added: {{ get('car_energy') }}
+        Cost: ${{ '%.2f' | format(
+          states('sensor.car_energy')
+          | float(0) * 0.12) }}
+        Charging time: {{ minutes // 60 }} h {{ minutes % 60 }} min
+        Finished at: {{ now().strftime('%-I:%M %p') }}
 ```
 
-In the automation editor, type the same lines in the **Details** field.
-
 #### Format
+
+In the automation editor, type the lines in the **Details** field.
 
 - Start with `details: |-` in YAML. It keeps each line separate.
 - Write one value per line as `Name: value`, with a space after the colon. Use at least two lines.
@@ -102,38 +118,41 @@ The values decide the layout:
 
 <img src="images/details-batteries.webp" width="720" alt="A Batteries notification over a paused movie. It opens full screen to show the battery levels of four devices as bars">
 
-```yaml
-action: ha2atv_notifications.send
-data:
-  title: Batteries
-  message: 4 batteries are running low
-  icon: mdi:battery-alert
-  color: orange
-  details: |-
-    Hall sensor: 8%
-    Front door lock: 14%
-    Office remote: 17%
-    Kitchen motion: 19%
-```
+Automation: [Low batteries](#low-batteries)
 
 **Tiles**
 
 <img src="images/details-laundry.webp" width="720" alt="A Laundry notification over a paused movie. It opens full screen to show the program, time, water, energy, temperature and spin speed as tiles">
 
 ```yaml
-action: ha2atv_notifications.send
-data:
-  title: Laundry
-  message: The wash is done
-  icon: mdi:washing-machine
-  color: blue
-  details: |-
-    Program: Cotton
-    Time: 1 h 20 min
-    Water: 12.7 gal
-    Energy: 0.9 kWh
-    Temperature: 104 °F
-    Spin: 1,400 rpm
+alias: Laundry
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.washer_running
+    from: "on"
+    to: "off"
+variables:
+  minutes: >-
+    {{ ((now() - trigger.from_state.last_changed)
+       .total_seconds() / 60) | int }}
+actions:
+  - action: ha2atv_notifications.send
+    data:
+      title: Laundry
+      message: The wash is done
+      icon: mdi:washing-machine
+      color: blue
+      details: |-
+        {% macro get(name) %}{{ states(
+          'sensor.' ~ name,
+          with_unit=True) }}{% endmacro %}
+        Program: {{ state_translated(
+          'sensor.washer_program') }}
+        Time: {{ minutes // 60 }} h {{ minutes % 60 }} min
+        Water: {{ get('washer_water') }}
+        Energy: {{ get('washer_energy') }}
+        Temperature: {{ get('washer_temperature') }}
+        Spin: {{ get('washer_spin') }}
 ```
 
 **Ring with up to three values**
@@ -141,37 +160,47 @@ data:
 <img src="images/details-solar.webp" width="720" alt="A Solar notification over a paused movie. It opens full screen to show self-use at 72% in a ring, beside the energy produced, the energy exported and the amount earned">
 
 ```yaml
-action: ha2atv_notifications.send
-data:
-  title: Solar
-  message: A sunny day
-  icon: mdi:solar-power
-  color: orange
-  details: |-
-    Self-use: 72%
-    Produced: 31.4 kWh
-    Exported: 8.8 kWh
-    Earned: $1.80
+alias: Solar
+triggers:
+  - trigger: sun
+    event: sunset
+variables:
+  produced: >-
+    {{ states('sensor.solar_today') | float(0) }}
+  exported: >-
+    {{ states('sensor.export_today') | float(0) }}
+conditions:
+  - condition: template
+    value_template: "{{ produced > 0 }}"
+actions:
+  - action: ha2atv_notifications.send
+    data:
+      title: Solar
+      message: Today's energy
+      icon: mdi:solar-power
+      color: orange
+      details: |-
+        {% macro get(name) %}{{ states(
+          'sensor.' ~ name,
+          with_unit=True) }}{% endmacro %}
+        Self-use: {{ (100 - 100 * exported
+          / produced) | round }}%
+        Produced: {{ get('solar_today') }}
+        Exported: {{ get('export_today') }}
+        Earned: ${{ '%.2f' | format(
+          exported * 0.205) }}
 ```
 
 #### Values from your sensors
 
-Use [templates](https://www.home-assistant.io/docs/configuration/templating/) to show current values. Replace the entity names with your own:
+The examples above are complete automations. In Home Assistant, go to **Settings > Automations & scenes** and create an automation. Open the three-dot menu, select **Edit in YAML** and paste one. Then replace the entity names, such as `car_battery`, with your own.
 
-```yaml
-action: ha2atv_notifications.send
-data:
-  title: Car charged
-  message: Ready for the morning
-  icon: mdi:ev-station
-  color: green
-  details: |-
-    Battery: {{ states('sensor.car_battery', with_unit=True) }}
-    Range: {{ states('sensor.car_range', with_unit=True) }}
-    Cost: ${{ '%.2f' | format(states('sensor.charging_cost') | float(0)) }}
-```
+- **Sensor value with its unit:** `{{ get('car_range') }}`, using the short macro at the top of `details`. On its own: `{{ states('sensor.car_range', with_unit=True) }}`
+- **Charging and washing time:** counted from when the charger or washer turned on.
+- **Cost and earnings:** energy multiplied by your price per kWh. Change `0.12` and `0.205`.
+- **Self-use:** worked out from the solar energy produced and exported today.
 
-`with_unit=True` adds the sensor's own unit.
+Remove any line you have no sensor for. More in the [Home Assistant guide to templates](https://www.home-assistant.io/docs/configuration/templating/).
 
 #### Low batteries
 
