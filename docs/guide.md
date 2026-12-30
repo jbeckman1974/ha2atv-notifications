@@ -211,7 +211,7 @@ Report a problem under [Issues](https://github.com/nomi-digital/ha2atv-notificat
 
 ## Update
 
-If you installed with the button or the GitHub link, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
+If you installed from the Marketplace or with the GitHub link, new versions appear under **Settings > Updates**. Restart Home Assistant after updating. If you copied the files yourself, replace the `ha2atv_notifications` folder with the new one and restart Home Assistant.
 
 ## Remove
 
