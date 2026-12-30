@@ -17,6 +17,7 @@ from homeassistant.helpers.selector import BooleanSelector, TextSelector
 
 from .const import (
     CONF_ADD_TO_HOME,
+    CONF_DOOR_NOTE,
     CONF_KEEP_COPY,
     CONF_SHOW_NOTIFICATIONS,
     DOMAIN,
@@ -48,7 +49,8 @@ class AlertsConfigFlow(ConfigFlow, domain=DOMAIN):
                 options={
                     key: user_input[key]
                     for key in (CONF_SHOW_NOTIFICATIONS, CONF_KEEP_COPY)
-                },
+                }
+                | {CONF_DOOR_NOTE: True},
             )
         return self.async_show_form(
             step_id="user",

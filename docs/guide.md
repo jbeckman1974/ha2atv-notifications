@@ -271,7 +271,7 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 | Icon color | Blue, green, orange, red, purple or gray, for notifications without a color of their own |
 | Background | Dark, Black or Light |
 | Time | Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant. |
-| Explain the door message | On or off. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
+| Explain the door message | On or off. On for new installs from version 1.2. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
 | Details | When opened, In the notification or Off. Applies to lists, longer messages and camera pictures. |
 | Show Home Assistant notifications | On or off |
 | Show failed sign-ins | On or off. Home Assistant's warnings about wrong sign-ins and blocked addresses, each shown once every 10 minutes at most. |

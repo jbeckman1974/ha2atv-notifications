@@ -51,6 +51,7 @@ CHOICES: dict[str, list[Any]] = {
     CONF_SHOW_SIGN_INS: [True, False],
     CONF_KEEP_COPY: [True, False],
 }
+# The note is on for new setups, which save it, and off for those from before 1.2.
 NEW: dict[str, Any] = {CONF_DOOR_NOTE: False}
 
 
