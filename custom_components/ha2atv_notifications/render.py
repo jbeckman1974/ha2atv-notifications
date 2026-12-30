@@ -563,8 +563,7 @@ def _draw_rows(
 ) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     count = len(alerts)
-    # Four rows need the whole picture. Fewer leave enough space under the last
-    # time to keep it above Apple's badge.
+    # Four rows need the whole picture.
     edge = 24 if count == 4 and not note else 40
     least = (HEIGHT - note - 2 * edge) / count  # Fills the screen when opened.
     tallest = max(_ROW_TALL[count], least)
@@ -599,7 +598,16 @@ def _draw_rows(
     row = min(tallest, max(200 if count < 4 else 0, lines * size * _LINE + _BETWEEN))
     if whole:
         row = max(row, least)
-    image = _background(look, count * row + 2 * edge, note)
+    foot = 0.0
+    if room and not under and not note and count < 4:
+        # Space under the last time, to keep it above Apple's badge.
+        middle = row / 2 + (len(blocks[-1]) - 1) * size * _LINE / 2
+        foot = max(0.0, _BADGE_TALL + 12 + size * _CAPITALS - middle - edge)
+        if whole:
+            # The rows give up the space, so that the list still fills the screen.
+            foot /= 1 - 1 / (2 * count)
+            row -= foot / count
+    image = _background(look, count * row + 2 * edge + foot, note)
     draw = ImageDraw.Draw(image)
     for index, lines in enumerate(blocks):
         top = edge + index * row
