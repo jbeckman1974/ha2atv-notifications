@@ -173,6 +173,48 @@ data:
 
 `with_unit=True` adds the sensor's own unit.
 
+#### Low batteries
+
+Home Assistant can find the low batteries and write the list. This automation checks every day at 6 PM and lists each battery below 20%, lowest first. Nothing is sent when all batteries are above that level.
+
+In Home Assistant, go to **Settings > Automations & scenes** and create an automation. Open the three-dot menu, select **Edit in YAML** and paste:
+
+```yaml
+alias: Low batteries
+triggers:
+  - trigger: time
+    at: "18:00:00"
+variables:
+  low: >-
+    {% set ns = namespace(rows=[]) %}
+    {% for s in states.sensor
+       if s.attributes.device_class == 'battery'
+       and s.state | is_number
+       and s.state | float < 20 %}
+      {% set ns.rows = ns.rows + [[s.state | int,
+         s.name | replace(' Battery', '')]] %}
+    {% endfor %}
+    {{ ns.rows | sort }}
+conditions:
+  - condition: template
+    value_template: "{{ low | count > 0 }}"
+actions:
+  - action: ha2atv_notifications.send
+    data:
+      title: Batteries
+      message: "{{ low | count }} running low"
+      icon: mdi:battery-alert
+      color: orange
+      details: |-
+        {% for level, name in low %}
+        {{ name }}: {{ level }}%
+        {% endfor %}
+```
+
+- **Time and level:** change `18:00:00` and `20`.
+- **Names:** " Battery" is removed from each sensor name. If Home Assistant is in another language, use its word instead.
+- **Batteries included:** every sensor that reports a battery percentage. Devices that report only low or normal are not listed.
+
 #### More about details
 
 - **Colors:** rings and bars use the icon color. Battery levels are red below 10%, orange below 20% and green from there. To get these colors, use the word "battery" in the names or choose a battery icon.
