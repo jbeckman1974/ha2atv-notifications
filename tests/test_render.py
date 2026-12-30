@@ -6,6 +6,63 @@ from unittest import mock
 from support import Alert, render
 
 
+class MessageWidthTest(unittest.TestCase):
+    """Check when a message takes a second line."""
+
+    def _lines(self, message: str, note: str = "", whole: bool = False) -> int:
+        """Return how many lines the message takes."""
+        counts: list[int] = []
+        real = render._fit_message
+
+        def _note(*args):
+            result = real(*args)
+            counts.append(len(result[0]))
+            return result
+
+        with mock.patch.object(render, "_fit_message", _note):
+            render.draw_alerts(
+                [Alert(message, "Car", time="2:16")],
+                render.make_look(note=note),
+                whole=whole,
+            )
+        return counts[-1]
+
+    def test_uses_the_whole_width(self) -> None:
+        """Only a last line beside Apple's badge has to be shorter."""
+        for message in ("80%, ready for the morning", "Movement detected in the yard"):
+            with self.subTest(message=message):
+                self.assertEqual(self._lines(message, note="A note."), 1)
+                self.assertEqual(self._lines(message, whole=True), 1)
+
+    def test_long_message_still_wraps(self) -> None:
+        """Text does not shrink further to save a line."""
+        self.assertEqual(self._lines("The freezer has been open for 10 minutes"), 2)
+
+
+class MarginTest(unittest.TestCase):
+    """Check the space beside the note."""
+
+    def _margin(self, message: str) -> tuple[int, bool]:
+        """Return the space at the sides, and whether the note is still there."""
+        with mock.patch.object(render, "_add_note", wraps=render._add_note) as note:
+            render.draw_alerts(
+                [Alert(message, "Car", time="2:16")], render.make_look(note="A note.")
+            )
+        return note.call_args.args[3], bool(note.call_args.args[1])
+
+    def test_note_matches_the_badge(self) -> None:
+        """The note is as far from its side as Apple's badge is from the other."""
+        self.assertEqual(self._margin("Ready"), (render._NOTE_MARGIN, True))
+
+    def test_long_message_keeps_the_note(self) -> None:
+        """The notification grows instead."""
+        long = (
+            "The freezer has been open for 10 minutes and the temperature is now "
+            "23 degrees, so check the door"
+        )
+        self.assertEqual(self._margin(long), (render._NOTE_MARGIN, True))
+
+
 class LongTitleTest(unittest.TestCase):
     """Check that a long title is not cut in the middle of a word."""
 
@@ -61,7 +118,7 @@ class LongWordInAListTest(unittest.TestCase):
                     real(draw, lines, *rest)
 
                 with mock.patch.object(render, "_draw_lines", _note):
-                    _, count = render.draw_alerts(
+                    _, count, _ = render.draw_alerts(
                         [Alert(text, time="18:42") for text in messages],
                         render.make_look(text_size=size, icon_size=icon),
                     )

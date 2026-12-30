@@ -10,6 +10,20 @@ send:
       example: Laundry
       selector:
         text:
+    details:
+      example: |-
+        Hallway sensor: 8%
+        Living room remote: 15%
+      selector:
+        text:
+          multiline: true
+    camera:
+      example: camera.driveway
+      selector:
+        entity:
+          domain:
+            - camera
+            - image
     icon:
       example: mdi:washing-machine
       selector:

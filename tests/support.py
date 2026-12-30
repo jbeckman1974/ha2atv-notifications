@@ -12,6 +12,8 @@ sys.modules["alerts_under_test"] = _package
 
 alert_queue = importlib.import_module("alerts_under_test.alert_queue")
 categories = importlib.import_module("alerts_under_test.categories")
+figures = importlib.import_module("alerts_under_test.figures")
+pages = importlib.import_module("alerts_under_test.pages")
 plain_text = importlib.import_module("alerts_under_test.plain_text")
 render = importlib.import_module("alerts_under_test.render")
 words = importlib.import_module("alerts_under_test.words")

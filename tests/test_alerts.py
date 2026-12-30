@@ -40,6 +40,17 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
         await self.queue.async_add(Alert("a"))
         self.assertEqual(self.shown, [["a"]])
 
+    async def test_one_stopped_before_it_shows_does_not_hold_up_the_next(self):
+        async def stopped(alerts):
+            self.queue._show = self.show
+            return 0
+
+        self.queue._show = stopped
+        await self.queue.async_add(Alert("a"))
+        self.assertEqual(self.timers, [])
+        await self.queue.async_add(Alert("b"))
+        self.assertEqual(self.shown, [["b"]])
+
     async def test_a_flood_does_not_wait_for_hours(self):
         for number in range(500):
             await self.queue.async_add(Alert(str(number)))
@@ -211,10 +222,10 @@ class RenderTest(unittest.TestCase):
     """The picture must always be the right size and readable."""
 
     def draw(self, *alerts):
-        data, count = render.draw_alerts(list(alerts))
+        data, count, _ = render.draw_alerts(list(alerts))
         with Image.open(BytesIO(data)) as image:
             self.assertEqual((image.format, image.width), ("JPEG", 1280))
-            self.assertTrue(400 <= image.height <= 720)
+            self.assertTrue(400 <= image.height <= render.MAX_HEIGHT)
             self.assertEqual(image.height % 2, 0)
         return count
 
@@ -268,11 +279,11 @@ class RenderTest(unittest.TestCase):
                 for background in render.BACKGROUNDS:
                     look = render.make_look(text, icon, "red", background)
                     for some in (alerts, alerts[:1], [Alert("Dryer", time="4:20")]):
-                        data, count = render.draw_alerts(some, look)
+                        data, count, _ = render.draw_alerts(some, look)
                         with Image.open(BytesIO(data)) as image:
                             self.assertEqual(image.width, 1280)
                             self.assertEqual(image.height % 2, 0)
-                            self.assertTrue(400 <= image.height <= 720)
+                            self.assertTrue(400 <= image.height <= 960)
                             corner = image.convert("L").getpixel((5, 5))
                         self.assertEqual(corner > 128, background == "light")
                         self.assertGreaterEqual(count, 1)
@@ -293,27 +304,36 @@ class RenderTest(unittest.TestCase):
                 look = render.make_look(text, icon, note=note)
                 for some in ([Alert("Door", time="4:20")], [Alert("Door")] * 3, [Alert("Door")] * 4):
                     with Image.open(BytesIO(render.draw_alerts(some, look)[0])) as image:
-                        self.assertTrue(400 <= image.height <= 720)
+                        self.assertTrue(400 <= image.height <= 960)
                         self.assertEqual(image.height % 2, 0)
         look = render.make_look(note=note)
         self.assertEqual(render.draw_alerts([Alert("Door")] * 4, look)[1], 4)
+        three = [Alert("Ready for the morning", "Car charged", time="4:20")] * 3
+        for some in (look, render.make_look()):
+            self.assertEqual(render.draw_alerts(three, some, whole=True)[1], 3)
         # A message that needs the room is drawn as if there were no note.
-        for message in ("word " * 25, "word " * 200 + "…"):
-            long = [Alert(message, "Title")]
-            self.assertEqual(render.draw_alerts(long, look)[0], render.draw_alerts(long)[0])
+        long = [Alert("word " * 200 + "…", "Title")]
+        self.assertEqual(render.draw_alerts(long, look)[0], render.draw_alerts(long)[0])
+
+    def test_a_long_message_makes_the_notification_taller(self):
+        look = render.make_look(note=words.DOOR_NOTE)
+        data, _, cut = render.draw_alerts([Alert("word " * 25, "Title")], look)
+        with Image.open(BytesIO(data)) as image:
+            self.assertGreater(image.height, 720)
+        self.assertFalse(cut)
 
     def test_the_note_fits_two_lines_clear_of_the_badge(self):
         font = render._font(render._MEDIUM, render._NOTE_SIZE)
         for note in (words.DOOR_NOTE, "x" * 80, "word " * 16, "One line", "", "🧺"):
-            lines = render._note_lines(render.make_look(note=note))
+            lines = render._note_lines(render.make_look(note=note), render._NOTE_MARGIN)
             self.assertLessEqual(len(lines), 2)
             for line in lines:
-                right = render._NOTE_LEFT + font.getlength(line)
+                right = render._NOTE_MARGIN + render._NOTE_INDENT + font.getlength(line)
                 self.assertLess(right, render._BADGE_LEFT)
-        self.assertEqual(render._note_lines(render.make_look(note="🧺")), [])
+        self.assertEqual(render._note_lines(render.make_look(note="🧺"), 96), [])
         self.assertEqual(
-            render._note_lines(render.make_look(note=words.DOOR_NOTE)),
-            ["Message from Home Assistant.", "Please disregard the text below"],
+            render._note_lines(render.make_look(note=words.DOOR_NOTE), 96),
+            ["This is a message from Home Assistant.", "Please disregard the text below"],
         )
 
     def test_huge_messages_are_drawn_quickly(self):

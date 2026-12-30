@@ -11,6 +11,7 @@ const ROWS = {
     ["door_note", "door_note_note"],
   ],
   notifications: [
+    ["details", "details_note"],
     ["show_notifications", "show_notifications_note"],
     ["show_sign_ins", "show_sign_ins_note"],
     ["keep_copy", "keep_copy_note"],
@@ -89,6 +90,8 @@ const STYLE = `
     background: rgb(118 128 140 / 85%);
     box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
   }
+  .popup[hidden], .full[hidden] { display: none; }
+  .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .popup img { display: block; width: 100%; min-height: 40px; }
   .door {
     display: flex;
@@ -289,6 +292,7 @@ class AlertsSettings extends HTMLElement {
   #sample = "one";
   #saving = Promise.resolve();
   #newest = 0;
+  #full = element("img", { className: "full", alt: "", hidden: true });
 
   constructor() {
     super();
@@ -356,8 +360,8 @@ class AlertsSettings extends HTMLElement {
     this.status.setAttribute("role", "status");
     const door = element("div", { className: "door", innerHTML: CAMERA });
     door.append(element("span", { textContent: this.#text("someone") }));
-    const views = this.#segments("sample", ["one", "list"], "one", (value) =>
-      this.#text(value === "one" ? "one_notification" : "list"),
+    const views = this.#segments("sample", ["one", "list", "opened"], "one", (value) =>
+      this.#text(value === "one" ? "one_notification" : value),
     );
     views.className = "views";
     views.setAttribute("role", "radiogroup");
@@ -382,7 +386,8 @@ class AlertsSettings extends HTMLElement {
       element(
         "div",
         { className: "screen", innerHTML: SCENE },
-        element("div", { className: "popup" }, this.picture, door),
+        (this.popup = element("div", { className: "popup" }, this.picture, door)),
+        this.#full,
       ),
       element("p", { className: "note", textContent: this.#text("someone_note") }),
       element(
@@ -569,8 +574,15 @@ class AlertsSettings extends HTMLElement {
 
   async #draw() {
     const turn = ++this.#newest;
-    const { image } = await this.#ask("preview", { sample: this.#sample });
-    if (turn === this.#newest) this.picture.src = image;
+    const sample = this.#sample;
+    const { image } = await this.#ask("preview", { sample });
+    if (turn !== this.#newest) return;
+    const opened = sample === "opened";
+    const picture = opened ? this.#full : this.picture;
+    picture.src = image;
+    picture.alt = this.#text(sample === "one" ? "one_notification" : sample);
+    this.#full.hidden = !opened;
+    this.popup.hidden = opened;
   }
 
   #redraw() {
@@ -584,7 +596,7 @@ class AlertsSettings extends HTMLElement {
     this.#say("");
     try {
       await this.#saving;
-      const { waiting } = await this.#ask("test");
+      const { waiting } = await this.#ask("test", { details: this.#sample === "opened" });
       this.#say(waiting ? "waiting" : "sent");
     } catch (error) {
       this.#fail(error, "no_answer");

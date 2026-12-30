@@ -21,6 +21,8 @@ class Alert:
     urgent: bool = False  # Goes ahead of those that are not.
     sent: float = 0  # When it arrived, in seconds since 1970.
     repeat: bool = False  # Shows again until someone closes it.
+    details: str | None = None  # More to read when it is opened.
+    picture: str | None = None  # The key of a camera picture kept with it.
 
 
 class AlertQueue:
@@ -116,7 +118,7 @@ class AlertQueue:
 
     async def _async_show_waiting(self) -> None:
         self._showing = True
-        shown = 1  # If drawing fails, drop only the first alert so the rest still show.
+        shown = None  # If drawing fails, drop only the first alert so the rest still show.
         alerts = list(self._waiting)
         try:
             shown = await self._show(alerts)
@@ -124,9 +126,12 @@ class AlertQueue:
             self._showing = False
             if not self._stopped:
                 # An urgent one may have come in front of these in the meantime.
-                done = {id(alert) for alert in alerts[: max(shown, 1)]}
+                done = {id(alert) for alert in alerts[: shown or 1]}
                 self._waiting = [held for held in self._waiting if id(held) not in done]
-                self._cancel_timer = self._call_later(self._popup_over)
+                if shown == 0:  # It was stopped first, so nothing is on screen.
+                    self._popup_over()
+                else:
+                    self._cancel_timer = self._call_later(self._popup_over)
 
     def _may_show(self) -> bool:
         return not (self.busy or self._stopped or self._blocked())

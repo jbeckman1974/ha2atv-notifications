@@ -45,6 +45,8 @@ class AlertCamera(AlertsEntity, Camera):
 
     async def stream_source(self) -> str:
         """Return the video HomeKit plays when the camera is opened."""
+        # HomeKit asks for this each time someone opens the video.
+        self.doorbell.follow_size(self.entity_id)
         return self.doorbell.stream_source
 
     async def async_create_stream(self) -> Stream | None:

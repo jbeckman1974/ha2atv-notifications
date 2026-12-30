@@ -2,7 +2,9 @@
   "domain": "ha2atv_notifications",
   "name": "HA2ATV Notifications",
   "after_dependencies": [
-    "automation"
+    "automation",
+    "camera",
+    "image"
   ],
   "categories": [
     "messaging_notifications",
@@ -30,5 +32,5 @@
   "issue_tracker": "https://github.com/nomi-digital/ha2atv-notifications/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

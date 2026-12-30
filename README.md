@@ -2,13 +2,15 @@
 
 **Home Assistant notifications for Apple TV**
 
+[![Latest release](https://img.shields.io/github/v/release/nomi-digital/ha2atv-notifications?label=release)](https://github.com/nomi-digital/ha2atv-notifications/releases/latest) [![Home Assistant 2026.12 or later](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-blue)](#set-up) [![Listed in the Marketplace](https://img.shields.io/badge/Marketplace-listed-blue)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=nomi-digital&repository=ha2atv-notifications&category=integration) [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A free Home Assistant 'Virtual Doorbell' integration that brings your chosen notifications to Apple TV, over whatever you are watching. The HA2ATV app is not required.
 
 [Setup with pictures](https://ha2atv.info/notifications/) · [Guide](docs/guide.md) · [MIT License](LICENSE)
 
 ![Apple TV 4K and its remote with two TV screens: a film with a list of three notifications in the corner, and behind it the tvOS Home Screen with a laundry notification](docs/images/tv.webp)
 
-## How it works
+## <picture><img src="docs/images/icon-how.svg" width="34" height="24" alt="" align="top"></picture>How it works
 
 Since tvOS 14, Apple TV has been able to [show a notification when a doorbell rings](https://support.apple.com/guide/tv/monitor-cameras-run-scenes-apple-home-tab-atvb90537bb0/tvos) in Apple Home. HA2ATV Notifications brings Home Assistant notifications and automations to the same feature. No doorbell or camera needed.
 
@@ -17,7 +19,7 @@ Each message appears as the Virtual Doorbell's camera picture, so tvOS adds "Som
 > [!WARNING]
 > Do not rely on HA2ATV Notifications for smoke, carbon monoxide, security or medical alarms. Notifications can be delayed or missed.
 
-## Set up
+## <picture><img src="docs/images/icon-setup.svg" width="34" height="24" alt="" align="top"></picture>Set up
 
 You need:
 
@@ -38,7 +40,7 @@ You need:
 
 Notifications may also appear on iPhone, iPad and Mac. To keep them on Apple TV only, [mute HA2ATV Virtual Doorbell](docs/guide.md#mute-ha2atv-virtual-doorbell-on-other-devices).
 
-## Notifications you already have
+## <picture><img src="docs/images/icon-bell.svg" width="34" height="24" alt="" align="top"></picture>Notifications you already have
 
 No new automation needed. Once set up, new messages in Home Assistant's **Notifications** appear on Apple TV:
 
@@ -47,7 +49,7 @@ No new automation needed. Once set up, new messages in Home Assistant's **Notifi
 
 To choose what appears, see [categories](docs/guide.md#categories) and [settings](docs/guide.md#settings).
 
-## Send a notification from an automation
+## <picture><img src="docs/images/icon-automation.svg" width="34" height="24" alt="" align="top"></picture>Send a notification from an automation
 
 In the automation editor, add the action **Show a notification on Apple TV**, or use YAML:
 
@@ -55,14 +57,20 @@ In the automation editor, add the action **Show a notification on Apple TV**, or
 action: ha2atv_notifications.send
 data:
   title: Bedtime
-  message: 15 minutes to go. Have you brushed your teeth?
+  message: >-
+    15 minutes to go.
+    Have you brushed your teeth?
   icon: mdi:toothbrush
   color: purple
 ```
 
-Only `message` is required. For homes with more than one Apple TV, `apple_tv` sends to [one TV](docs/guide.md#choose-the-apple-tv). See [every field](docs/guide.md#notifications-from-automations), [categories](docs/guide.md#categories) and [settings](docs/guide.md#settings).
+Only `message` is required. Add `details` for values or longer text, or `camera` for a camera picture. Press the TV button on the remote to [open them full screen](docs/guide.md#details).
 
-## Your dashboards on Apple TV
+<img src="docs/images/details-car.webp" width="720" alt="A Car charged notification over a paused movie. It opens full screen to show the battery at 80% in a ring, beside range, energy added, cost, charging time and finish time">
+
+For homes with more than one Apple TV, `apple_tv` sends to [one TV](docs/guide.md#choose-the-apple-tv). See [every field](docs/guide.md#notifications-from-automations), [categories](docs/guide.md#categories) and [settings](docs/guide.md#settings).
+
+## <picture><img src="docs/images/icon-dashboard.svg" width="34" height="24" alt="" align="top"></picture>Your dashboards on Apple TV
 
 [HA2ATV](https://ha2atv.info) is our separate app for Apple TV. HA2ATV Notifications works without the app.
 
@@ -82,12 +90,21 @@ Missed a notification? Select the bell in HA2ATV to read past notifications, and
 - [Theatrium](https://theatrium.info): a smart home dashboard for the living room
 - [Theatrium Music Visualizer](https://theatrium.info/musicvisualizer/): visuals that move with your music
 
-## Help
+## <picture><img src="docs/images/icon-privacy.svg" width="34" height="24" alt="" align="top"></picture>Privacy
+
+- Notifications pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
+- Anyone in the room can read notifications on the TV.
+- Home Assistant's Activity lists the text of each notification sent. See [what it adds to your system](docs/guide.md#what-it-adds-to-your-system).
+
+## <picture><img src="docs/images/icon-help.svg" width="34" height="24" alt="" align="top"></picture>Help
 
 - [Nothing appears on Apple TV](docs/guide.md#troubleshooting)
 - [Limits](docs/guide.md#limits)
 - [Update](docs/guide.md#update) or [remove](docs/guide.md#remove)
-- [Report a problem](https://github.com/nomi-digital/ha2atv-notifications/issues)
+- [Report a problem](https://github.com/nomi-digital/ha2atv-notifications/issues) with both version numbers, for HA2ATV Notifications and Home Assistant
+- [Report a security problem](SECURITY.md) privately
+
+Languages: English, Dutch, French, German and Spanish.
 
 ## License and credits
 

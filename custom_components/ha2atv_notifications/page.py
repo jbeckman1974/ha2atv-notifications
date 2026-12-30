@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import (
     CONF_BACKGROUND,
+    CONF_DETAILS,
     CONF_DOOR_NOTE,
     CONF_DOOR_NOTE_TEXT,
     CONF_ICON_COLOR,
@@ -23,6 +24,9 @@ from .const import (
     CONF_SHOW_SIGN_INS,
     CONF_TEXT_SIZE,
     CONF_TIME,
+    DETAILS_IN_NOTIFICATION,
+    DETAILS_OFF,
+    DETAILS_OPENED,
     DOMAIN,
     MAX_DOOR_NOTE_LENGTH,
 )
@@ -42,6 +46,7 @@ CHOICES: dict[str, list[Any]] = {
     CONF_BACKGROUND: list(BACKGROUNDS),
     CONF_TIME: ["automatic", "12_hour", "24_hour", "off"],
     CONF_DOOR_NOTE: [True, False],
+    CONF_DETAILS: [DETAILS_OPENED, DETAILS_IN_NOTIFICATION, DETAILS_OFF],
     CONF_SHOW_NOTIFICATIONS: [True, False],
     CONF_SHOW_SIGN_INS: [True, False],
     CONF_KEEP_COPY: [True, False],
@@ -174,7 +179,7 @@ async def _ws_category(
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): f"{DOMAIN}/preview",
-        probatio.Required("sample"): probatio.In(["one", "list"]),
+        probatio.Required("sample"): probatio.In(["one", "list", "opened"]),
     }
 )
 @websocket_api.require_admin
@@ -191,7 +196,12 @@ async def _ws_preview(
     )
 
 
-@websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/test"})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/test",
+        probatio.Optional("details", default=False): bool,
+    }
+)
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_test(
@@ -201,5 +211,5 @@ async def _ws_test(
     if (screen := _screen(hass, connection, msg)) is None:
         return
     waiting = screen.busy
-    await screen.async_send_test()
+    await screen.async_send_test(details=msg["details"])
     connection.send_result(msg["id"], {"waiting": waiting})

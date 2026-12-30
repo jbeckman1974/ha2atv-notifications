@@ -21,7 +21,7 @@ An automation can send a notification with its own title, icon and color. To mak
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/automation-action-dark.jpg">
-  <img src="images/automation-action-light.jpg" width="300" alt="The Show a notification on Apple TV action in Home Assistant's automation editor, with fields for the message, title, icon, category, Apple TV and icon color, and switches for Urgent and Repeat until dismissed">
+  <img src="images/automation-action-light.jpg" width="300" alt="The Show a notification on Apple TV action in Home Assistant's automation editor, with fields for the message, title, details, camera, icon, category, Apple TV and icon color, and switches for Urgent and Repeat until dismissed">
 </picture>
 
 A bedtime reminder in YAML, for an automation that starts at a set time:
@@ -39,12 +39,14 @@ data:
 
 | Field | Required | Use |
 | --- | --- | --- |
-| `message` | Yes | The notification's text. About five lines fit on screen. |
+| `message` | Yes | The notification's text. Long messages make the notification taller. |
 | `title` | No | Short heading beside the icon. |
 | `icon` | No | A Material Design icon, such as `mdi:toothbrush`. The HA2ATV icon appears if left empty. |
 | `color` | No | `blue`, `green`, `orange`, `red`, `purple` or `gray`. The icon color in the settings applies if left empty. |
+| `details` | No | Values, a list or longer text to read when the notification is opened. See [Details](#details). |
+| `camera` | No | A camera or image entity. Its picture is taken when the notification is sent. See [Details](#details). |
 | `urgent` | No | `true` gives the notification a red icon and shows it before others that are waiting. The one on screen stays until it leaves. Do not rely on it for smoke, carbon monoxide, security or medical alarms. |
-| `repeat` | No | `true` shows the notification again every minute for up to 30 minutes, until someone closes it on an Apple TV. Always urgent. See [Repeat until dismissed](#repeat-until-dismissed). |
+| `repeat` | No | `true` shows the notification again every minute for up to 30 minutes, until someone opens or closes it on an Apple TV. Always urgent. See [Repeat until dismissed](#repeat-until-dismissed). |
 | `apple_tv` | No | The name of one Apple TV, or a list of names. Every Apple TV shows the notification if left empty. See [Choose the Apple TV](#choose-the-apple-tv). |
 | `category` | No | Replaces the automation's [category](#categories) for this notification. |
 
@@ -52,9 +54,136 @@ An automation that also [creates a persistent notification](https://www.home-ass
 
 The standard [`notify.send_message`](https://www.home-assistant.io/actions/notify.send_message/) action works too, with the HA2ATV Virtual Doorbell notify entity as its target. It takes a message and a title.
 
+### Details
+
+Add values, longer text or a camera picture to a notification. The notification stays short. Press the TV button on the remote to open the details full screen, and Back to return to what you were watching.
+
+<img src="images/details-car.webp" width="720" alt="A Car charged notification over a paused movie. It opens full screen to show the battery at 80% in a ring, beside range, energy added, cost, charging time and finish time">
+
+```yaml
+action: ha2atv_notifications.send
+data:
+  title: Car charged
+  message: Ready for the morning
+  icon: mdi:ev-station
+  color: green
+  details: |-
+    Battery: 80%
+    Range: 248 mi
+    Energy added: 34.2 kWh
+    Cost: $4.10
+    Charging time: 4 h 50 min
+    Finished at: 5:10 AM
+```
+
+In the automation editor, type the same lines in the **Details** field.
+
+#### Format
+
+- Start with `details: |-` in YAML. It keeps each line separate.
+- Write one value per line as `Name: value`, with a space after the colon. Use at least two lines.
+- Put a space between a number and its unit, such as `248 mi`. Units of up to eight characters appear smaller than the number.
+- Write percentages from 0 to 100 with a percent sign, such as `80%`, for a ring or bars.
+- Keep each value to 24 characters, not counting its name. If one value is longer, or a line is not a `Name: value`, all lines appear as text.
+
+#### Layouts
+
+The values decide the layout:
+
+| Details | Layout |
+| --- | --- |
+| One percentage and one to six other values | Ring, with the other values beside it. Tiles if the names are too long to fit. |
+| Percentages only, two or more | Bars, up to about eight |
+| Two to six values of any other mix | Tiles |
+| More values, or long names | List, in two columns if needed |
+| Sentences | Text, as large as fits |
+
+**Bars**
+
+<img src="images/details-batteries.webp" width="720" alt="A Batteries notification over a paused movie. It opens full screen to show the battery levels of four devices as bars">
+
+```yaml
+action: ha2atv_notifications.send
+data:
+  title: Batteries
+  message: 4 batteries are running low
+  icon: mdi:battery-alert
+  color: orange
+  details: |-
+    Hall sensor: 8%
+    Front door lock: 14%
+    Office remote: 17%
+    Kitchen motion: 19%
+```
+
+**Tiles**
+
+<img src="images/details-laundry.webp" width="720" alt="A Laundry notification over a paused movie. It opens full screen to show the program, time, water, energy, temperature and spin speed as tiles">
+
+```yaml
+action: ha2atv_notifications.send
+data:
+  title: Laundry
+  message: The wash is done
+  icon: mdi:washing-machine
+  color: blue
+  details: |-
+    Program: Cotton
+    Time: 1 h 20 min
+    Water: 12.7 gal
+    Energy: 0.9 kWh
+    Temperature: 104 °F
+    Spin: 1,400 rpm
+```
+
+**Ring with up to three values**
+
+<img src="images/details-solar.webp" width="720" alt="A Solar notification over a paused movie. It opens full screen to show self-use at 72% in a ring, beside the energy produced, the energy exported and the amount earned">
+
+```yaml
+action: ha2atv_notifications.send
+data:
+  title: Solar
+  message: A sunny day
+  icon: mdi:solar-power
+  color: orange
+  details: |-
+    Self-use: 72%
+    Produced: 31.4 kWh
+    Exported: 8.8 kWh
+    Earned: $1.80
+```
+
+#### Values from your sensors
+
+Use [templates](https://www.home-assistant.io/docs/configuration/templating/) to show current values. Replace the entity names with your own:
+
+```yaml
+action: ha2atv_notifications.send
+data:
+  title: Car charged
+  message: Ready for the morning
+  icon: mdi:ev-station
+  color: green
+  details: |-
+    Battery: {{ states('sensor.car_battery', with_unit=True) }}
+    Range: {{ states('sensor.car_range', with_unit=True) }}
+    Cost: ${{ '%.2f' | format(states('sensor.charging_cost') | float(0)) }}
+```
+
+`with_unit=True` adds the sensor's own unit.
+
+#### More about details
+
+- **Colors:** rings and bars use the icon color. Battery levels are red below 10%, orange below 20% and green from there. To get these colors, use the word "battery" in the names or choose a battery icon.
+- **Camera picture:** choose a camera under **Camera**, or use `camera: camera.driveway` in YAML. A camera has 5 seconds to answer. After that, the notification appears without its picture.
+- **Without details:** any notification can be opened. Its message fills the screen in large text.
+
+To show details in the notification itself, or to turn them off, use **Details** in the [settings](#settings).
+
 ### Repeat until dismissed
 
-Turn on **Repeat until dismissed** for a message that needs a response, such as an open freezer. To dismiss the notification on every Apple TV, press Back on the remote while it is on screen. Opening it full screen does not dismiss it.
+Turn on **Repeat until dismissed** for a message that needs a response, such as an open freezer. To dismiss the notification on every Apple TV, open it full screen or press Back on the remote while it is on screen.
 
 To stop it from an automation, such as when the freezer door closes, use the action **Stop repeating a notification** with the same title:
 
@@ -137,12 +266,13 @@ Go to **Settings > Devices & services > HA2ATV Notifications** and select **HA2A
 
 | Setting | Choices |
 | --- | --- |
-| Text size | Standard, Large or Extra large. Long messages use smaller text to fit. |
+| Text size | Standard, Large or Extra large. Long messages use smaller text and a taller notification. |
 | Icon size | Standard, Small or No icon |
 | Icon color | Blue, green, orange, red, purple or gray, for notifications without a color of their own |
 | Background | Dark, Black or Light |
 | Time | Automatic, 12-hour, 24-hour or Off. Automatic follows the country set in Home Assistant. |
 | Explain the door message | On or off. Adds a note above "Someone is at the door", in your own words if you like. A long message uses that room instead. |
+| Details | When opened, In the notification or Off. Applies to lists, longer messages and camera pictures. |
 | Show Home Assistant notifications | On or off |
 | Show failed sign-ins | On or off. Home Assistant's warnings about wrong sign-ins and blocked addresses, each shown once every 10 minutes at most. |
 | Keep a copy in Home Assistant | On or off. Copies of notifications from automations stay in Notifications until dismissed, and appear in HA2ATV. The newest 100 are kept. |
@@ -158,17 +288,17 @@ To hide HA2ATV Virtual Doorbell in the Home app, touch and hold it, then tap **R
 
 ## Limits
 
-- **One notification at a time.** A new notification waits until the one on screen has left. Those that waited appear together, in a list of up to four.
+- **One notification at a time.** A new notification waits until the one on screen has left. While someone reads one full screen, the next waits up to two minutes longer. Those that waited appear together, in a list of up to four.
 - **Other doorbells.** HA2ATV Notifications won't interfere with your existing doorbell integrations. HA2ATV Virtual Doorbell is a separate accessory in Apple Home, with its own notification settings. Your other doorbells keep their settings and automations.
 - **Waiting notifications.** Up to 20 can wait their turn. Any more do not appear on Apple TV. Those from automations still leave a copy in Notifications.
-- **Restarts.** Notifications still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old.
-- **Long messages** are cut off after about five lines. The copy in Notifications has the full text, up to 10,000 characters. Links and pictures in it show as plain text.
+- **Restarts.** Notifications still waiting when Home Assistant restarts appear once it is running again, if they are less than an hour old. Camera pictures are not kept, so those notifications appear with their text only.
+- **Long messages** are shortened after about 200 characters. Opened full screen, about 800 characters fit. The copy in Notifications has the full text, up to 10,000 characters. Links and pictures in it show as plain text.
 - **Emoji** are left out.
 - **Alphabets.** Latin, Greek and Cyrillic.
 - **Languages.** The settings page and the test notification are in English, Dutch, French, German and Spanish.
 - HomePods set to announce doorbells may chime. Change a HomePod's doorbell setting in the Home app.
 - Every Apple TV in the home shows notifications. To stop them on one, go to **Settings > AirPlay and Apple Home > Cameras & Doorbells** on that Apple TV and turn off **Doorbell Notifications**. To send some to one Apple TV only, see [Choose the Apple TV](#choose-the-apple-tv).
-- Anyone in the room can read notifications on the TV. By default that includes Home Assistant's own Notifications.
+- Anyone in the room can read notifications on the TV, and anyone in your Apple Home can open the one on screen, with its camera picture. With **Details** set to **In the notification**, the camera picture is also in the picture of HA2ATV Virtual Doorbell in Home Assistant, for everyone who can see that camera. By default that includes Home Assistant's own Notifications.
 
 ## What it adds to your system
 
@@ -176,7 +306,7 @@ To hide HA2ATV Virtual Doorbell in the Home app, touch and hold it, then tap **R
 - **HomeKit Bridge:** one entry that offers that camera, and nothing else, to Apple Home on port 21100 or the next free port.
 - **Apple Home:** a doorbell camera called HA2ATV Virtual Doorbell.
 - **Activity:** each notification sent to Apple TV is listed in Home Assistant's Activity with its text, the time and which Virtual Doorbell showed it. Entries are kept as long as the rest of your history, 10 days by default. Anyone who can open Activity can read them.
-- **Storage:** Home Assistant's private `.storage` folder holds the picture of the notification on screen, a short video of it for the camera's live view, notifications still waiting to be shown and the category switches.
+- **Storage:** Home Assistant's private `.storage` folder holds the picture of the notification on screen, notifications still waiting to be shown and the category switches.
 - **Network:** notifications pass from Home Assistant to Apple Home on your network. Nothing is sent to Nomi Digital.
 
 It uses the HomeKit Bridge and FFmpeg integrations that come with Home Assistant.
@@ -215,6 +345,6 @@ If you installed from the Marketplace or with the GitHub link, new versions appe
 
 ## Remove
 
-1. In Home Assistant, go to **Settings > Devices & services** and delete HA2ATV Notifications. Its HomeKit Bridge entry, stored picture and video, waiting notifications and category switches go with it.
+1. In Home Assistant, go to **Settings > Devices & services** and delete HA2ATV Notifications. Its HomeKit Bridge entry, stored picture, waiting notifications and category switches go with it.
 2. Go to **Settings > Marketplace** and uninstall HA2ATV Notifications. If you copied the files yourself, delete the `ha2atv_notifications` folder.
 3. In the Home app, open the settings of HA2ATV Virtual Doorbell and select **Remove Accessory**. Do the same for each Apple TV you added.

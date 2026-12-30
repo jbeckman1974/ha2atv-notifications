@@ -48,6 +48,8 @@
     "icon_color": "Pictogramkleur",
     "background": "Achtergrond",
     "time": "Tijd",
+    "details": "Details",
+    "details_note": "Lijsten, langere berichten en camerabeelden",
     "show_notifications": "Meldingen van Home Assistant tonen",
     "show_notifications_note": "Berichten in Notificaties verschijnen ook op Apple TV",
     "show_sign_ins": "Mislukte inlogpogingen tonen",
@@ -66,6 +68,7 @@
     "preview": "Voorbeeld",
     "one_notification": "Eén melding",
     "list": "Lijst",
+    "opened": "Geopend",
     "someone": "Er is iemand aan de deur",
     "someone_note": "Let op: tvOS zet onder aan elke melding “Er is iemand aan de deur”.",
     "send_test": "Testmelding sturen",
@@ -104,6 +107,14 @@
           "name": "Titel",
           "description": "Korte kop naast het pictogram."
         },
+        "details": {
+          "name": "Details",
+          "description": "Meer tekst bij het openen van de melding. Zet bij een lijst elk onderdeel op een eigen regel, zoals Sensor gang: 8%."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Beeld van deze camera bij het versturen van de melding."
+        },
         "icon": {
           "name": "Pictogram",
           "description": "Zonder keuze verschijnt het HA2ATV-pictogram."
@@ -126,7 +137,7 @@
         },
         "repeat": {
           "name": "Herhalen tot gesloten",
-          "description": "Verschijnt maximaal 30 minuten lang elke minuut opnieuw, tot de melding op Apple TV wordt gesloten. Altijd dringend."
+          "description": "Verschijnt maximaal 30 minuten lang elke minuut opnieuw, tot de melding op Apple TV wordt geopend of gesloten. Altijd dringend."
         }
       }
     },
@@ -178,6 +189,13 @@
         "automatic": "Automatisch",
         "12_hour": "12 uur",
         "24_hour": "24 uur",
+        "off": "Uit"
+      }
+    },
+    "details": {
+      "options": {
+        "opened": "Bij openen",
+        "notification": "In de melding",
         "off": "Uit"
       }
     }

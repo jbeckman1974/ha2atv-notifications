@@ -33,7 +33,7 @@ look = render.make_look(**chosen)
 name_end = "".join("-" + value for value in chosen.values())
 sheet = Image.new("RGB", (3 * 660 + 20, 2 * 380 + 20), "#777")
 for index, (name, alerts) in enumerate(SAMPLES.items()):
-    data, count = render.draw_alerts(alerts, look)
+    data, count, _ = render.draw_alerts(alerts, look)
     assert count == len(alerts) or "text_size" in chosen, name
     (out / f"{name}{name_end}.jpg").write_bytes(data)
     full = Image.open(BytesIO(data))

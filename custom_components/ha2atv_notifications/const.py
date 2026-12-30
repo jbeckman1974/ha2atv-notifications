@@ -13,6 +13,10 @@ CONF_ICON_SIZE: Final = "icon_size"
 CONF_ICON_COLOR: Final = "icon_color"
 CONF_BACKGROUND: Final = "background"
 CONF_TIME: Final = "time"
+CONF_DETAILS: Final = "details"
+DETAILS_OPENED: Final = "opened"
+DETAILS_IN_NOTIFICATION: Final = "notification"
+DETAILS_OFF: Final = "off"
 CONF_DOOR_NOTE: Final = "door_note"
 CONF_DOOR_NOTE_TEXT: Final = "door_note_text"
 CONF_HOMEKIT_ENTRY_ID: Final = "homekit_entry_id"
@@ -25,6 +29,9 @@ MODEL_APPLE_TV: Final = "Apple TV"
 # in that time does not change what is on screen, so alerts that arrive while one is
 # showing wait a little longer than that, then appear together.
 POPUP_SECONDS: Final = 36
+# While someone reads an alert full screen, Apple TV shows no other, so the next one
+# waits this much longer at most.
+READING_SECONDS: Final = 120
 # Home Assistant keeps the 12 or 24 hour choice per person, not for the whole home,
 # so the clock follows the country set in Home Assistant.
 TWELVE_HOUR_COUNTRIES: Final = frozenset(
@@ -40,6 +47,8 @@ REPEAT_SECONDS: Final = 60
 REPEAT_LIMIT_SECONDS: Final = 1800
 MAX_MESSAGE_LENGTH: Final = 2000  # More than fits on screen.
 MAX_TITLE_LENGTH: Final = 200
+# A camera that answers late must not hold up the notification.
+CAMERA_TIMEOUT_SECONDS: Final = 5
 MAX_COPIES: Final = 100
 # Fired for each notification, for Activity.
 EVENT_SHOWN: Final = f"{DOMAIN}_shown"

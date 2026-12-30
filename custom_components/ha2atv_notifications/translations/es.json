@@ -48,6 +48,8 @@
     "icon_color": "Color del icono",
     "background": "Fondo",
     "time": "Hora",
+    "details": "Detalles",
+    "details_note": "Listas, mensajes largos e imágenes de cámaras",
     "show_notifications": "Mostrar las notificaciones de Home Assistant",
     "show_notifications_note": "Los mensajes de Notificaciones también aparecen en el Apple TV",
     "show_sign_ins": "Mostrar los inicios de sesión fallidos",
@@ -66,6 +68,7 @@
     "preview": "Vista previa",
     "one_notification": "Una notificación",
     "list": "Lista",
+    "opened": "Abierta",
     "someone": "Hay alguien en la puerta",
     "someone_note": "Nota: tvOS añade «Hay alguien en la puerta» en la parte inferior de todas las notificaciones.",
     "send_test": "Enviar una notificación de prueba",
@@ -104,6 +107,14 @@
           "name": "Título",
           "description": "Encabezado corto junto al icono."
         },
+        "details": {
+          "name": "Detalles",
+          "description": "Más texto al abrir la notificación. En una lista, escribe cada elemento en su propia línea, por ejemplo, Sensor del pasillo: 8 %."
+        },
+        "camera": {
+          "name": "Cámara",
+          "description": "Imagen de esta cámara al enviar la notificación."
+        },
         "icon": {
           "name": "Icono",
           "description": "Si se deja vacío, aparece el icono de HA2ATV."
@@ -126,7 +137,7 @@
         },
         "repeat": {
           "name": "Repetir hasta que se cierre",
-          "description": "Vuelve a aparecer cada minuto durante un máximo de 30 minutos, hasta que se cierre en el Apple TV. Siempre es urgente."
+          "description": "Vuelve a aparecer cada minuto durante un máximo de 30 minutos, hasta que se abra o se cierre en el Apple TV. Siempre es urgente."
         }
       }
     },
@@ -178,6 +189,13 @@
         "automatic": "Automático",
         "12_hour": "12 h",
         "24_hour": "24 h",
+        "off": "No mostrar"
+      }
+    },
+    "details": {
+      "options": {
+        "opened": "Al abrirla",
+        "notification": "En la notificación",
         "off": "No mostrar"
       }
     }

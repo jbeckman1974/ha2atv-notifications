@@ -48,6 +48,8 @@
     "icon_color": "Icon color",
     "background": "Background",
     "time": "Time",
+    "details": "Details",
+    "details_note": "Lists, longer messages and camera pictures",
     "show_notifications": "Show Home Assistant notifications",
     "show_notifications_note": "Messages in Notifications also appear on Apple TV",
     "show_sign_ins": "Show failed sign-ins",
@@ -66,6 +68,7 @@
     "preview": "Preview",
     "one_notification": "One notification",
     "list": "List",
+    "opened": "Opened",
     "someone": "Someone is at the door",
     "someone_note": "Note: tvOS adds “Someone is at the door” to the lower section of all notifications.",
     "send_test": "Send a test notification",
@@ -104,6 +107,14 @@
           "name": "Title",
           "description": "Short heading beside the icon."
         },
+        "details": {
+          "name": "Details",
+          "description": "More to read when the notification is opened. For a list, put each item on its own line, such as Hallway sensor: 8%."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Picture from this camera when the notification is sent."
+        },
         "icon": {
           "name": "Icon",
           "description": "The HA2ATV icon appears if left empty."
@@ -126,7 +137,7 @@
         },
         "repeat": {
           "name": "Repeat until dismissed",
-          "description": "Shows again every minute for up to 30 minutes, until closed on Apple TV. Always urgent."
+          "description": "Shows again every minute for up to 30 minutes, until opened or closed on Apple TV. Always urgent."
         }
       }
     },
@@ -178,6 +189,13 @@
         "automatic": "Automatic",
         "12_hour": "12-hour",
         "24_hour": "24-hour",
+        "off": "Off"
+      }
+    },
+    "details": {
+      "options": {
+        "opened": "When opened",
+        "notification": "In the notification",
         "off": "Off"
       }
     }

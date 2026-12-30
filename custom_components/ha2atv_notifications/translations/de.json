@@ -48,6 +48,8 @@
     "icon_color": "Symbolfarbe",
     "background": "Hintergrund",
     "time": "Uhrzeit",
+    "details": "Details",
+    "details_note": "Listen, längere Nachrichten und Kamerabilder",
     "show_notifications": "Benachrichtigungen von Home Assistant anzeigen",
     "show_notifications_note": "Nachrichten aus dem Bereich Benachrichtigungen erscheinen auch auf dem Apple TV",
     "show_sign_ins": "Fehlgeschlagene Anmeldungen anzeigen",
@@ -66,6 +68,7 @@
     "preview": "Vorschau",
     "one_notification": "Eine Benachrichtigung",
     "list": "Liste",
+    "opened": "Geöffnet",
     "someone": "Jemand ist an der Tür",
     "someone_note": "Hinweis: tvOS zeigt unten in jeder Benachrichtigung „Jemand ist an der Tür“ an.",
     "send_test": "Testbenachrichtigung senden",
@@ -104,6 +107,14 @@
           "name": "Titel",
           "description": "Kurze Überschrift neben dem Symbol."
         },
+        "details": {
+          "name": "Details",
+          "description": "Weiterer Text beim Öffnen der Benachrichtigung. Bei Listen steht jeder Eintrag in einer eigenen Zeile, zum Beispiel Flursensor: 8 %."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Bild dieser Kamera beim Senden der Benachrichtigung."
+        },
         "icon": {
           "name": "Symbol",
           "description": "Ohne Auswahl erscheint das HA2ATV-Symbol."
@@ -126,7 +137,7 @@
         },
         "repeat": {
           "name": "Wiederholen, bis geschlossen",
-          "description": "Erscheint bis zu 30 Minuten lang jede Minute erneut, bis sie auf einem Apple TV geschlossen wird. Immer dringend."
+          "description": "Erscheint bis zu 30 Minuten lang jede Minute erneut, bis sie auf einem Apple TV geöffnet oder geschlossen wird. Immer dringend."
         }
       }
     },
@@ -178,6 +189,13 @@
         "automatic": "Automatisch",
         "12_hour": "12 Std.",
         "24_hour": "24 Std.",
+        "off": "Aus"
+      }
+    },
+    "details": {
+      "options": {
+        "opened": "Beim Öffnen",
+        "notification": "In der Benachrichtigung",
         "off": "Aus"
       }
     }

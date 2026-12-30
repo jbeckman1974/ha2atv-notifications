@@ -13,6 +13,8 @@ from .mdi import icon_mask
 
 WIDTH, HEIGHT = 1280, 720
 MIN_HEIGHT = 400
+# A long message makes the notification taller, up to this.
+MAX_HEIGHT = 1100
 # The smallest size that could be read from the couch in the TV test (line C).
 MIN_SIZE = 72
 MAX_ROWS = 4
@@ -103,11 +105,25 @@ TILE_COLORS: dict[str, Color] = {
     "purple": (175, 82, 222),
     "gray": (142, 142, 147),
 }
-_MARGIN = 64
+_MARGIN = 88  # In line with Apple's doorbell icon underneath.
+_PADDING = 64  # Below a single alert.
+# In a list: the most height for each alert, by how many there are, and the space
+# between the words of two, which is less if they would not fit otherwise.
+_ROW_TALL = {2: 256, 3: 228, 4: 180}
+_BETWEEN, _LEAST_BETWEEN = 80, 60
+# Says which button of the remote shows more.
+BUTTON = "{button}"
+_MORE_SIZE = 76
+_BUTTON_SIZE = 1.2  # For words of size 1.
+_MORE_BELOW = 96  # From the message to the middle of this line.
+# Below a single alert, with this line in it. Apple TV darkens the bottom, so without
+# a note there is more room under the line, which also clears the badge.
+_MORE_ROOM_NOTE, _MORE_ROOM = 192, 276
 _LINE = 1.16
 _CAPITALS = 0.364  # Half the height of a capital letter, for a font size of 1.
-# Apple TV puts a small time badge over the bottom right corner of the picture.
-_BADGE_LEFT = 1072
+# Apple TV puts a badge, such as LIVE, over the bottom right corner of the picture.
+_BADGE_LEFT = 1048
+_BADGE_TALL = 128  # From the bottom edge to just above the badge.
 # The clock beside the time looks as tall as the digits at this size.
 _CLOCK = "mdi:clock-outline"
 _CLOCK_SIZE = 64
@@ -116,8 +132,12 @@ _CLOCK_GAP = 10
 _NOTE = "mdi:information-outline"
 _NOTE_SIZE = 48
 _NOTE_ICON = 52
-_NOTE_LEFT = _MARGIN + _NOTE_ICON + 16
+_NOTE_INDENT = _NOTE_ICON + 16
+# The note is in the same row as Apple's badge, and as far from its side as the badge
+# is from the other: 41, less the empty edge of the icon.
+_NOTE_MARGIN = 37
 _NOTE_LINES = 2
+_NOTE_TALL = 160  # Leaves as much space above Apple's badge as below it.
 
 
 @lru_cache(maxsize=256)
@@ -138,13 +158,27 @@ def _can_draw(char: str) -> bool:
     return (mask.size, bytes(mask)) != (missing.size, bytes(missing))
 
 
-def clean(text: str) -> str:
+_SAME = {"٫": ".", "٬": ",", "٪": "%"}
+
+
+def _instead(char: str) -> str:
+    """Return a character that means the same, so that no number changes.
+
+    Without this, leaving out a full-width minus would turn -5 into 5.
+    """
+    digit = unicodedata.digit(char, None)
+    same = str(digit) if digit is not None else _SAME.get(char)
+    same = same or unicodedata.normalize("NFKC", char)
+    return same if same != char and all(_can_draw(one) for one in same) else ""
+
+
+def clean(text: str, longest: int = MAX_CHARS) -> str:
     """Tidy the spacing and leave out characters the font cannot draw, such as emoji."""
-    text = unicodedata.normalize("NFC", text[: MAX_CHARS * 10])
+    text = unicodedata.normalize("NFC", text[: longest * 10])
     text = text.replace("\r\n", "\n").replace("\t", " ")
-    kept = "".join(char for char in text if _can_draw(char))
+    kept = "".join(char if _can_draw(char) else _instead(char) for char in text)
     lines = [" ".join(line.split()) for line in kept.split("\n")]
-    return "\n".join(line for line in lines if line)[:MAX_CHARS].rstrip()
+    return "\n".join(line for line in lines if line)[:longest].rstrip()
 
 
 def _letters_that_fit(word: str, font: ImageFont.FreeTypeFont, width: int) -> int:
@@ -276,10 +310,10 @@ def _logo_mask(size: int) -> Image.Image:
         return logo.convert("L").resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _note_lines(look: Look) -> list[str]:
+def _note_lines(look: Look, margin: int) -> list[str]:
     """Return the lines of the note, shortened if it is too long, or none."""
     font = _font(_MEDIUM, _NOTE_SIZE)
-    width = _BADGE_LEFT - 12 - _NOTE_LEFT
+    width = _BADGE_LEFT - 12 - margin - _NOTE_INDENT
     note = clean(look.note).replace("\n", " ")
     lines = _wrap(note, font, width)
     # A line for each sentence reads better than a break in the middle of one.
@@ -293,10 +327,12 @@ def _note_lines(look: Look) -> list[str]:
 
 
 def _note_height(lines: list[str]) -> int:
-    return round((44 + len(lines) * _NOTE_SIZE * _LINE) / 2) * 2 if lines else 0
+    return _NOTE_TALL if lines else 0
 
 
-def _add_note(image: Image.Image, lines: list[str], look: Look) -> Image.Image:
+def _add_note(
+    image: Image.Image, lines: list[str], look: Look, margin: int
+) -> Image.Image:
     """Return the picture with the note at the bottom, next to Apple's own words."""
     if not lines:
         return image
@@ -304,25 +340,35 @@ def _add_note(image: Image.Image, lines: list[str], look: Look) -> Image.Image:
     whole = Image.new("RGB", (WIDTH, top + tall), look.background)
     whole.paste(image, (0, 0))
     draw = ImageDraw.Draw(whole)
-    draw.rectangle((_MARGIN, top - 1, WIDTH, top + 1), fill=look.line)
+    draw.rectangle((0, top - 1, WIDTH, top + 1), fill=look.line)
     font = _font(_MEDIUM, _NOTE_SIZE)
     middle = top + tall / 2
     # Apple TV darkens the bottom of the picture, so this needs the strongest color.
-    _draw_lines(draw, lines, font, _NOTE_LEFT, middle, look.title)
+    _draw_lines(draw, lines, font, margin + _NOTE_INDENT, middle, look.title)
     if (mark := icon_mask(_NOTE, _NOTE_ICON)) is not None:
         first = middle - (len(lines) - 1) * _NOTE_SIZE * _LINE / 2
         up = round(first - _NOTE_ICON / 2)
-        box = (_MARGIN, up, _MARGIN + _NOTE_ICON, up + _NOTE_ICON)
+        box = (margin, up, margin + _NOTE_ICON, up + _NOTE_ICON)
         whole.paste(look.title, box, mark)
     return whole
 
 
-def _background(look: Look, tall: float, note: int) -> Image.Image:
-    """Return an empty picture. Apple TV makes its card as tall as the picture.
+def _height(tall: float, note: int, whole: bool = False) -> int:
+    """Return how tall the picture is. Apple TV makes its card as tall as this.
 
-    `note` is the height the note adds afterwards.
+    `note` is the height the note adds afterwards. With `whole`, it is at least as
+    tall as a TV is for its width, so that it fills the screen when it is opened.
     """
-    height = min(HEIGHT - note, max(MIN_HEIGHT - note, round(tall / 2) * 2))  # Video needs even sizes.
+    least = HEIGHT if whole else MIN_HEIGHT
+    # Video needs even sizes.
+    return min(MAX_HEIGHT - note, max(least - note, round(tall / 2) * 2))
+
+
+def _background(
+    look: Look, tall: float, note: int, whole: bool = False
+) -> Image.Image:
+    """Return an empty picture."""
+    height = _height(tall, note, whole)
     return Image.new("RGB", (WIDTH, height), look.background)
 
 
@@ -343,8 +389,74 @@ def _paste_icon(
     image.paste(tile, (left, top), _rounded((size, size), round(size * 0.225)))
 
 
-def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
-    """Draw one alert; also return whether its message had to be cut short."""
+def _fit_message(
+    text: str, path: str, width: int, height: int, largest: int
+) -> tuple[list[str], ImageFont.FreeTypeFont]:
+    """Fit a message, a touch smaller if that saves a second line."""
+    lines, font = _fit(text, path, width, height, largest)
+    if len(lines) == 2 and font.size == largest:
+        for size in (largest - 4, largest - 8):
+            smaller = _font(path, size)
+            if len(one := _wrap(text, smaller, width)) == 1:
+                return one, smaller
+    return lines, font
+
+
+def _button(across: int, color: Color, inside: Color) -> Image.Image:
+    """Draw the TV button of the Siri Remote: a screen on its stand, in a circle."""
+    size = across * 4
+    image = Image.new("RGB", (size, size), inside)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((0, 0, size - 1, size - 1), fill=color)
+    box = (size * 0.25, size * 0.29, size * 0.75, size * 0.62)
+    draw.rounded_rectangle(box, size * 0.05, outline=inside, width=round(size * 0.055))
+    stand = (size * 0.37, size * 0.68, size * 0.63, size * 0.73)
+    draw.rounded_rectangle(stand, size * 0.025, fill=inside)
+    return image.resize((across, across), Image.Resampling.LANCZOS)
+
+
+def _more_width(parts: list[str], size: int) -> float:
+    """Return the width of the words, with the button and a space on both sides of it."""
+    font = _font(_SEMIBOLD, size)
+    words = sum(font.getlength(part) for part in parts)
+    return words + size * _BUTTON_SIZE + size * 0.3 * len(parts)
+
+
+def _draw_more(
+    image: Image.Image, text: str, look: Look, width: int, middle: int
+) -> None:
+    """Say which button shows more, as large as fits in `width`."""
+    before, _, after = text.partition(BUTTON)
+    before, after = before.strip(), after.strip()
+    parts = [part for part in (before, after) if part]
+    size = _MORE_SIZE
+    while size > _MORE_SIZE // 2 and _more_width(parts, size) > width:
+        size -= 2
+    font = _font(_SEMIBOLD, size)
+    draw = ImageDraw.Draw(image)
+    left = _MARGIN
+    if before:
+        _draw_lines(draw, [before], font, left, middle, look.title)
+        left += round(font.getlength(before) + size * 0.3)
+    across = round(size * _BUTTON_SIZE)
+    image.paste(
+        _button(across, look.title, look.background), (left, middle - across // 2)
+    )
+    if after:
+        left += round(across + size * 0.3)
+        _draw_lines(draw, [after], font, left, middle, look.title)
+
+
+def _draw_one(
+    alert: Alert, look: Look, note: int, whole: bool = False, more: str = ""
+) -> tuple[Image.Image, bool]:
+    """Draw one alert; also return whether its message had to be cut short.
+
+    `more` is what to say about seeing more full screen.
+    """
+    margin, below = _MARGIN, _PADDING
+    if more:
+        below = _MORE_ROOM_NOTE if note else _MORE_ROOM
     title = clean(alert.title or "").replace("\n", " ")
     message = clean(alert.message) or look.fallback
     icon = look.icon_size
@@ -352,36 +464,40 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
     head = icon or (round(look.title_size * _LINE) if title or alert.time else 0)
     gap = (36 if icon else 20) if head else 0
     # A title with a word too long to sit beside the time gets a line of its own.
-    room = WIDTH - 2 * _MARGIN - (icon + 36 if icon else 0) - _time_width([alert])
+    room = WIDTH - 2 * margin - (icon + 36 if icon else 0) - _time_width([alert])
     above: tuple[list[str], ImageFont.FreeTypeFont] | None = None
     under = 0
     beside_it = bool(icon or alert.time)
     if beside_it and _splits_a_word(title, _font(_SEMIBOLD, MIN_SIZE), room):
-        above = _fit(title, _SEMIBOLD, WIDTH - 2 * _MARGIN, 200, look.title_size)
+        above = _fit(title, _SEMIBOLD, WIDTH - 2 * margin, 200, look.title_size)
         under = round(len(above[0]) * above[1].size * _LINE) + 8
     path, largest = (
         (_MEDIUM, look.message_size) if title else (_SEMIBOLD, look.plain_size)
     )
-    tall = HEIGHT - note - 2 * 48 - head - gap - under
-    # The last line stays clear of the badge Apple may put in the bottom corner.
-    narrow = _BADGE_LEFT - _MARGIN
-    lines, font = _fit(message, path, WIDTH - 2 * _MARGIN, tall, largest)
-    if font.getlength(lines[-1]) > narrow:
-        lines, font = _fit(message, path, narrow, tall, largest)
+    tall = MAX_HEIGHT - note - _MARGIN - below - head - gap - under
+    narrow = _BADGE_LEFT - margin
+    lines, font = _fit_message(message, path, WIDTH - 2 * margin, tall, largest)
     block = len(lines) * font.size * _LINE
     content = head + gap + under + block
-    image = _background(look, content + 2 * 60, note)
+    # A last line that comes down to Apple's badge stays clear of it.
+    height = _height(_MARGIN + content + below, note, whole)
+    low = _MARGIN + content > height + note - _BADGE_TALL
+    if low and font.getlength(lines[-1]) > narrow:
+        lines, font = _fit_message(message, path, narrow, tall, largest)
+        block = len(lines) * font.size * _LINE
+        content = head + gap + under + block
+    image = _background(look, _MARGIN + content + below, note, whole)
     draw = ImageDraw.Draw(image)
-    top = round((image.height - content) / 2)
-    right = WIDTH - _MARGIN
-    left = _MARGIN
+    top = _MARGIN
+    right = WIDTH - margin
+    left = margin
     if icon:
-        _paste_icon(image, alert, _MARGIN, top, icon, look)
+        _paste_icon(image, alert, margin, top, icon, look)
         left += icon + 36
     beside = MIN_SIZE
     if above:
         _draw_lines(
-            draw, *above, _MARGIN, top + head + gap + (under - 8) / 2, look.title
+            draw, *above, margin, top + head + gap + (under - 8) / 2, look.title
         )
     elif title:
         heading, bold = _fit(title, _SEMIBOLD, room, head, look.title_size)
@@ -393,7 +509,11 @@ def _draw_one(alert: Alert, look: Look, note: int) -> tuple[Image.Image, bool]:
     )
     middle = top + head + gap + under + block / 2
     fill = look.message if title else look.title
-    _draw_lines(draw, lines, font, _MARGIN, middle, fill)
+    _draw_lines(draw, lines, font, margin, middle, fill)
+    if more:
+        _draw_more(
+            image, more, look, WIDTH - 2 * margin, round(_MARGIN + content) + _MORE_BELOW
+        )
     # Wrapping only moves spaces, so any other difference means words were lost.
     whole = "".join(message.split()) == "".join("".join(lines).split())
     return image, not whole
@@ -412,12 +532,14 @@ def _any_splits(texts: list[tuple[str, str]], widths: list[int], size: int) -> b
 def _fit_rows(
     texts: list[tuple[str, str]],
     widths: list[int],
+    under: list[int],
     tall: float,
     look: Look,
     extra: int,
 ) -> tuple[list[list[tuple[str, ImageFont.FreeTypeFont, Color]]], int] | None:
     """Wrap each row's words at the largest size that fits, or return None.
 
+    A message has the space `under` the time if there is a title beside the time.
     `extra` is the number of lines to leave for the time.
     """
     for size in range(look.row_size, MIN_SIZE - 1, -4):
@@ -425,8 +547,9 @@ def _fit_rows(
         blocks = []
         if _any_splits(texts, widths, size):
             continue
-        for (title, message), wide in zip(texts, widths, strict=True):
+        for (title, message), wide, below in zip(texts, widths, under, strict=True):
             lines = [(line, bold, look.title) for line in _wrap(title, bold, wide)]
+            wide = below if title else min(wide, below)
             body = (medium, look.message) if title else (bold, look.title)
             lines += [(line, *body) for line in _wrap(message, body[0], wide)]
             blocks.append(lines)
@@ -435,13 +558,16 @@ def _fit_rows(
     return None
 
 
-def _draw_rows(alerts: list[Alert], look: Look, note: int) -> Image.Image | None:
+def _draw_rows(
+    alerts: list[Alert], look: Look, note: int, whole: bool = False
+) -> Image.Image | None:
     """Draw several alerts as a list, or return None if they do not fit."""
     count = len(alerts)
     # Four rows need the whole picture. Fewer leave enough space under the last
     # time to keep it above Apple's badge.
-    edge = 24 if count == 4 else 56
-    tallest = (HEIGHT - note - 2 * edge) / count
+    edge = 24 if count == 4 and not note else 40
+    least = (HEIGHT - note - 2 * edge) / count  # Fills the screen when opened.
+    tallest = max(_ROW_TALL[count], least)
     tile = min(look.icon_size, 111 if count == 4 else 140, round(tallest) - 24)
     left = _MARGIN + (tile + 36 if tile else 0)
     room = _time_width(alerts)
@@ -460,19 +586,27 @@ def _draw_rows(alerts: list[Alert], look: Look, note: int) -> Image.Image | None
     if under:
         widths = [WIDTH - _MARGIN - left] * count
         right = left + _CLOCK_SIZE + _CLOCK_GAP + round(widest)
-    fitted = _fit_rows(texts, widths, tallest - 24, look, int(under))
+    messages = [WIDTH - _MARGIN - left] * count
+    if not note:
+        messages[-1] = _BADGE_LEFT - 12 - left
+    fitted = _fit_rows(
+        texts, widths, messages, tallest - _LEAST_BETWEEN, look, int(under)
+    )
     if fitted is None:
         return None
     blocks, size = fitted
     lines = max(len(block) for block in blocks) + under
-    row = min(tallest, max(200, lines * size * _LINE + 64))
+    row = min(tallest, max(200 if count < 4 else 0, lines * size * _LINE + _BETWEEN))
+    if whole:
+        row = max(row, least)
     image = _background(look, count * row + 2 * edge, note)
     draw = ImageDraw.Draw(image)
     for index, lines in enumerate(blocks):
         top = edge + index * row
         if index:
             # The line starts under the words, as it does in Apple's own lists.
-            draw.rectangle((left, round(top) - 1, WIDTH, round(top) + 1), fill=look.line)
+            line = (left, round(top) - 1, WIDTH - _MARGIN, round(top) + 1)
+            draw.rectangle(line, fill=look.line)
         if tile:
             icon_top = round(top + (row - tile) / 2)
             _paste_icon(image, alerts[index], _MARGIN, icon_top, tile, look)
@@ -485,22 +619,43 @@ def _draw_rows(alerts: list[Alert], look: Look, note: int) -> Image.Image | None
     return image
 
 
-def draw_alerts(alerts: list[Alert], look: Look | None = None) -> tuple[bytes, int]:
-    """Draw as many alerts as fit; return the JPEG and how many are in it."""
+def draw_alerts(
+    alerts: list[Alert],
+    look: Look | None = None,
+    *,
+    whole: bool = False,
+    more: str = "",
+    has_more: bool = False,
+) -> tuple[bytes, int, bool]:
+    """Draw as many alerts as fit.
+
+    `more` is said about a single alert if words had to be left out, or in any case
+    with `has_more`. Return the JPEG, how many alerts are in it, and whether words
+    had to be left out.
+    """
     look = look or Look()
-    note = _note_lines(look)
+    note, margin, cut = _note_lines(look, _NOTE_MARGIN), _NOTE_MARGIN, False
     tall = _note_height(note)
     for count in range(min(len(alerts), MAX_ROWS), 1, -1):
-        if (image := _draw_rows(alerts[:count], look, tall)) is not None:
+        if (image := _draw_rows(alerts[:count], look, tall, whole)) is not None:
             break
     else:
         count = 1
-        image, cut = _draw_one(alerts[0], look, tall)
+        note = _note_lines(look, margin)
+        tall = _note_height(note)
+        hint = more if has_more else ""
+        image, cut = _draw_one(alerts[0], look, tall, whole, hint)
         if cut and note:
             # The message matters more than the note, so it gets the room.
             note = []
-            image, _ = _draw_one(alerts[0], look, 0)
-    image = _add_note(image, note, look)
+            image, cut = _draw_one(alerts[0], look, 0, whole, hint)
+        if cut and more and not hint:
+            image, _ = _draw_one(alerts[0], look, 0, whole, more)
+    return jpeg(_add_note(image, note, look, margin)), count, cut
+
+
+def jpeg(image: Image.Image) -> bytes:
+    """Return a picture as a JPEG."""
     out = BytesIO()
     image.save(out, "JPEG", quality=92, subsampling=0)
-    return out.getvalue(), count
+    return out.getvalue()

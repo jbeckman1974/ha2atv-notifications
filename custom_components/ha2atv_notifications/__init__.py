@@ -4,13 +4,18 @@ import logging
 
 import probatio
 
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components.homekit.const import DOMAIN as HOMEKIT_DOMAIN
 from homeassistant.components.homekit.util import async_find_next_available_port
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ENTITY_ID, CONF_ICON, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import (
+    ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
+)
 from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
@@ -53,6 +58,8 @@ ATTR_CATEGORY = "category"
 ATTR_APPLE_TV = "apple_tv"
 ATTR_URGENT = "urgent"
 ATTR_REPEAT = "repeat"
+ATTR_DETAILS = "details"
+ATTR_CAMERA = "camera"
 URGENT_ICON = "mdi:alert"
 URGENT_COLOR = "red"
 SEND_SCHEMA = probatio.Schema(
@@ -65,6 +72,8 @@ SEND_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_APPLE_TV): probatio.All(cv.ensure_list, [cv.string]),
         probatio.Optional(ATTR_URGENT, default=False): cv.boolean,
         probatio.Optional(ATTR_REPEAT, default=False): cv.boolean,
+        probatio.Optional(ATTR_DETAILS): cv.string,
+        probatio.Optional(ATTR_CAMERA): cv.entity_domain(["camera", "image"]),
     }
 )
 STOP_REPEATING_SCHEMA = probatio.Schema({probatio.Optional(ATTR_TITLE): cv.string})
@@ -76,6 +85,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def _async_send(call: ServiceCall) -> None:
         repeat = call.data[ATTR_REPEAT]
         urgent = call.data[ATTR_URGENT] or repeat  # Only urgent ones repeat.
+        camera = call.data.get(ATTR_CAMERA)
+        await _async_check_may_see(hass, call, camera)
         entries: list[AlertsConfigEntry] = hass.config_entries.async_entries(DOMAIN)
         for entry in entries:
             if entry.state is ConfigEntryState.LOADED:
@@ -87,10 +98,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                         color=URGENT_COLOR if urgent else call.data.get(ATTR_COLOR),
                         urgent=urgent,
                         repeat=repeat,
+                        details=call.data.get(ATTR_DETAILS),
                     ),
                     category=call.data.get(ATTR_CATEGORY),
                     context=call.context,
                     tvs=_chosen_tvs(hass, entry, call.data.get(ATTR_APPLE_TV, [])),
+                    camera=camera,
                 )
                 return
         raise ServiceValidationError(
@@ -110,6 +123,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     await async_setup_page(hass)
     return True
+
+
+async def _async_check_may_see(
+    hass: HomeAssistant, call: ServiceCall, camera: str | None
+) -> None:
+    """Refuse a camera that the person who runs the action may not see."""
+    if camera is None or call.context.user_id is None:
+        return
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context, entity_id=camera)
+    if not user.permissions.check_entity(camera, POLICY_READ):
+        raise Unauthorized(
+            context=call.context, entity_id=camera, permission=POLICY_READ
+        )
 
 
 def _chosen_tvs(

@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import asdict, replace
+from dataclasses import asdict, fields, replace
 import logging
 import os
 from pathlib import Path
@@ -18,13 +18,17 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.uuid import random_uuid_hex
 
 from .alert_queue import Alert, AlertQueue
 from .automations import automation_category
+from .camera_picture import async_camera_picture, async_smaller
 from .categories import Categories
 from .const import (
+    CAMERA_TIMEOUT_SECONDS,
     CLIP_TIMEOUT_SECONDS,
     CONF_BACKGROUND,
+    CONF_DETAILS,
     CONF_DOOR_NOTE,
     CONF_DOOR_NOTE_TEXT,
     CONF_ICON_COLOR,
@@ -34,19 +38,23 @@ from .const import (
     CONF_SHOW_SIGN_INS,
     CONF_TEXT_SIZE,
     CONF_TIME,
+    DETAILS_OFF,
+    DETAILS_OPENED,
     DOMAIN,
     KEEP_WAITING_SECONDS,
     MAX_MESSAGE_LENGTH,
     MAX_TITLE_LENGTH,
     MAX_WAITING,
     POPUP_SECONDS,
+    READING_SECONDS,
     SUBENTRY_APPLE_TV,
     TWELVE_HOUR_COUNTRIES,
 )
 from .notifications import async_follow_notifications, async_keep_copy
-from .render import Look, draw_alerts, make_look
+from .pages import draw
+from .render import Look, make_look
 from .repeats import Repeats
-from .video_watch import VideoWatch
+from .video_watch import Clip, VideoWatch
 from .words import DOOR_NOTE, words
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,7 +81,7 @@ def categories_store(hass: HomeAssistant) -> Store[dict[str, dict[str, Any]]]:
     return Store(hass, 1, f"{DOMAIN}.categories", private=True)
 
 
-def _replace(path: Path, data: bytes, outdated: Path) -> None:
+def _replace(path: Path, data: bytes) -> None:
     # Messages can be private, so only Home Assistant's own user may read them.
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     path.parent.chmod(0o700)
@@ -81,9 +89,13 @@ def _replace(path: Path, data: bytes, outdated: Path) -> None:
     new.unlink(missing_ok=True)
     with open(new, "wb", opener=lambda name, flags: os.open(name, flags, 0o600)) as file:
         file.write(data)
-    # Without this, a clip that could not be made again would bring back an old alert.
-    outdated.unlink(missing_ok=True)
     new.replace(path)
+
+
+def _remove_old_videos(folder: Path) -> None:
+    """Remove the videos that versions up to 1.1.0 left behind, with words in them."""
+    for name in ("alert.mp4", "alert.new.mp4"):
+        (folder / name).unlink(missing_ok=True)
 
 
 class Doorbell:
@@ -97,6 +109,8 @@ class Doorbell:
         hass: HomeAssistant,
         entry: AlertsConfigEntry,
         look: Callable[[], Look],
+        details: Callable[[], str],
+        pictures: dict[str, asyncio.Task[bytes | None]],
         blocked: Callable[[], bool],
         freed: Callable[[], None],
         repeats: Repeats,
@@ -115,10 +129,10 @@ class Doorbell:
         self.on_ring: Callable[[list[Alert]], None] | None = None
         folder = storage_folder(hass, self.tv_id)
         self._picture = folder / "alert.jpg"
-        self._clip = folder / "alert.mp4"
-        self._has_clip = False
         self._drawing = asyncio.Lock()
         self._look = look
+        self._details = details
+        self._pictures = pictures
         self._store = waiting_store(hass, self.tv_id)
         self._repeats = repeats
         # What this doorbell showed and will show again, and which of it was last.
@@ -132,9 +146,17 @@ class Doorbell:
     async def async_start(self, first: Alert) -> None:
         """Draw the picture shown between alerts, and bring back what was waiting."""
         self._first = first
+        await self.hass.async_add_executor_job(
+            _remove_old_videos, self._picture.parent
+        )
         await self._async_draw([first])
         oldest = dt_util.utcnow().timestamp() - KEEP_WAITING_SECONDS
-        saved = [Alert(**alert) for alert in await self._store.async_load() or []]
+        # A later version may have saved more than this one knows.
+        known = {field.name for field in fields(Alert)}
+        saved = [
+            Alert(**{key: value for key, value in alert.items() if key in known})
+            for alert in await self._store.async_load() or []
+        ]
         kept = [alert for alert in saved if alert.sent > oldest]
         for alert in kept:
             if alert.repeat:
@@ -168,7 +190,16 @@ class Doorbell:
     def _waiting(self) -> list[dict[str, Any]]:
         waiting = self.queue.waiting
         again = [alert for alert in self._repeating if alert not in waiting]
-        return [asdict(alert) for alert in (*again, *waiting)]
+        return [
+            # Without what is empty, an earlier version can still read these.
+            {key: value for key, value in asdict(alert).items() if value is not None}
+            for alert in (*again, *waiting)
+        ]
+
+    @property
+    def held(self) -> list[Alert]:
+        """Return the alerts that will show, or show again."""
+        return [*self._repeating, *self.queue.waiting]
 
     @callback
     def _save_waiting(self) -> None:
@@ -182,24 +213,27 @@ class Doorbell:
         Home Assistant sets HomeKit cameras up to pass video through unchanged, so
         this has to be real H.264 video. The picture alone is only a fallback.
         """
-        report = self._watch.options if self._last_shown else ""
-        if self._has_clip:
-            return f"{report}-re -stream_loop -1 -i {shlex.quote(str(self._clip))}"
-        return f"{report}-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+        if source := self._watch.source(report=bool(self._last_shown)):
+            return source
+        return f"-re -loop 1 -framerate 5 -i {shlex.quote(str(self._picture))}"
+
+    def follow_size(self, entity_id: str) -> None:
+        """Notice when Apple TV opens the video of this camera full screen."""
+        self._watch.follow_size(entity_id)
 
     def _quiet(self) -> None:
         if not self._last_shown:  # One that repeats stays for who opens the camera.
             self._run(self._async_clear())
 
     def _video_opened(self) -> Callable[[], None]:
-        """Return what to do if the video that starts now is closed."""
+        """Return what to do once someone has seen the video that starts now."""
         shown = list(self._last_shown)
 
-        def _closed() -> None:
+        def _seen() -> None:
             for alert in shown:
                 self._repeats.stop(alert)
 
-        return _closed
+        return _seen
 
     def _show_again(self, alert: Alert) -> Callable[[], None]:
         return lambda: self._run(self._async_show_again(alert))
@@ -238,18 +272,28 @@ class Doorbell:
             self.on_picture()
 
     def _call_later(self, over: Callable[[], None]) -> Callable[[], None]:
+        latest = self.hass.loop.time() + POPUP_SECONDS + READING_SECONDS
+
         @callback
         def _over(_now: object) -> None:
-            over()
+            nonlocal cancel
+            if self._watch.reading and self.hass.loop.time() < latest:
+                cancel = async_call_later(self.hass, 2, _over)
+            else:
+                over()
 
-        return async_call_later(self.hass, POPUP_SECONDS, _over)
+        cancel = async_call_later(self.hass, POPUP_SECONDS, _over)
+        return lambda: cancel()
 
     def _run(self, work: Awaitable[None]) -> None:
         self.entry.async_create_background_task(self.hass, work, f"{DOMAIN} next alert")
 
     async def _async_show(self, alerts: list[Alert]) -> int:
-        shown = await self._async_draw(alerts)
-        if self.queue.stopped:
+        # One stopped while its camera answered is no longer in the queue.
+        shown = await self._async_draw(
+            alerts, unless=lambda: alerts[0] not in self.queue.waiting
+        )
+        if not shown or self.queue.stopped:
             return 0
         first_time = [alert for alert in alerts[:shown] if alert not in self._repeating]
         self._last_shown = [alert for alert in alerts[:shown] if alert in self._repeats]
@@ -268,53 +312,69 @@ class Doorbell:
     async def _async_draw(
         self, alerts: list[Alert], unless: Callable[[], bool] = lambda: False
     ) -> int:
+        picture = None
+        if taking := self._pictures.get(alerts[0].picture or ""):
+            await asyncio.wait({taking})  # This has a time limit of its own.
+            picture = None if taking.cancelled() else taking.result()
         async with self._drawing:
             # A new alert may have come while this waited for its turn.
             if unless() or self.queue.stopped:
                 return 0
-            image, shown = await self.hass.async_add_executor_job(
-                draw_alerts, alerts, self._look()
+            image, shown, page = await self.hass.async_add_executor_job(
+                draw,
+                alerts,
+                self._look(),
+                self._details(),
+                picture,
+                words(self.hass.config.language)["more"],
             )
-            self._has_clip = False
-            await self.hass.async_add_executor_job(
-                _replace, self._picture, image, self._clip
+            small, large = await asyncio.gather(
+                self._async_make_clip(image),
+                self._async_make_clip(page) if page else asyncio.sleep(0),
             )
+            # It may have been stopped while its video was made.
+            if unless() or self.queue.stopped:
+                return 0
+            await self.hass.async_add_executor_job(_replace, self._picture, image)
             self.image = image
-            self._has_clip = await self._async_make_clip()
+            self._watch.clip = Clip(small, large) if small else None
         return shown
 
-    async def _async_make_clip(self) -> bool:
-        """Turn the picture into a few seconds of video for the live view."""
-        new = self._clip.with_suffix(".new.mp4")
+    async def _async_make_clip(self, image: bytes) -> bytes | None:
+        """Turn a picture into one second of video for the live view.
+
+        HomeKit only gets what is inside the video. An MP4 file keeps what a player
+        needs to decode H.264 outside it, so Apple TV could not play one.
+        """
         options = [
-            *("-v", "error", "-y", "-loop", "1", "-framerate", "10"),
-            *("-i", str(self._picture), "-t", "4", "-an"),
+            *("-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "pipe:0"),
+            *("-vf", "loop=loop=9:size=1,setpts=N/10/TB", "-r", "10", "-an"),
             *("-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage"),
-            *("-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "10", str(new)),
+            *("-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "10"),
+            *("-f", "mpegts", "pipe:1"),
         ]
         process = None
         try:
             process = await asyncio.create_subprocess_exec(
                 get_ffmpeg_manager(self.hass).binary,
                 *options,
-                stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.DEVNULL,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
             async with asyncio.timeout(CLIP_TIMEOUT_SECONDS):
-                _, error = await process.communicate()
-            if process.returncode:
+                video, error = await process.communicate(image)
+            if process.returncode or not video:
                 raise OSError(error.decode(errors="replace").strip()[-300:])
-            await self.hass.async_add_executor_job(new.replace, self._clip)
         except (HomeAssistantError, OSError, TimeoutError, ValueError) as err:
             # The pop-up only needs the picture, so ring anyway.
             _LOGGER.warning("The live view may not work for this alert: %r", err)
-            return False
+            return None
         finally:
             if process is not None and process.returncode is None:
                 process.kill()
                 await process.wait()
-        return True
+        return video
 
 
 class AlertScreen:
@@ -325,14 +385,25 @@ class AlertScreen:
         self.hass = hass
         self.entry = entry
         self.repeats = Repeats(self._later, self._stopped_repeating)
+        # Camera pictures of the alerts still to be shown, the oldest first.
+        self._pictures: dict[str, asyncio.Task[bytes | None]] = {}
         self.main = Doorbell(
-            hass, entry, self._look, self._any_tv_busy, self._go_on, self.repeats
+            hass,
+            entry,
+            self._look,
+            self._details,
+            self._pictures,
+            self._any_tv_busy,
+            self._go_on,
+            self.repeats,
         )
         self.tvs = {
             tv.subentry_id: Doorbell(
                 hass,
                 entry,
                 self._look,
+                self._details,
+                self._pictures,
                 self._main_busy,
                 self._go_on,
                 self.repeats,
@@ -390,6 +461,7 @@ class AlertScreen:
         return self.main.queue.busy
 
     def _go_on(self) -> None:
+        self._drop_pictures()
         for doorbell in self.doorbells:
             doorbell.queue.go_on()
 
@@ -412,6 +484,7 @@ class AlertScreen:
         category: str | None = None,
         context: Context | None = None,
         tvs: Iterable[str] = (),
+        camera: str | None = None,
     ) -> None:
         """Show an alert on every Apple TV, or only on those in `tvs`.
 
@@ -421,7 +494,8 @@ class AlertScreen:
         own, an alert has the one its automation has in Home Assistant.
         """
         if keep_copy and self.entry.options.get(CONF_KEEP_COPY, True):
-            async_keep_copy(self.hass, alert.message, alert.title or self.words["new"])
+            text = "\n\n".join(part for part in (alert.message, alert.details) if part)
+            async_keep_copy(self.hass, text, alert.title or self.words["new"])
         source = None
         if not (category and category.strip()):
             found = automation_category(self.hass, context)
@@ -436,15 +510,62 @@ class AlertScreen:
         alert = replace(
             alert,
             message=alert.message[:MAX_MESSAGE_LENGTH],
+            details=alert.details and alert.details[:MAX_MESSAGE_LENGTH],
             title=alert.title and alert.title[:MAX_TITLE_LENGTH],
             time=alert.time or self._time_now(),
             sent=sent,
         )
+        if camera and self._details() != DETAILS_OFF:
+            alert = replace(alert, picture=self._take_picture(camera))
         chosen = [self.tvs[tv] for tv in dict.fromkeys(tvs)] or [self.main]
         if alert.repeat:
             where = frozenset(doorbell.key for doorbell in chosen)
             self.repeats.add(alert, (alert.title, alert.message, where))
-        await asyncio.gather(*(doorbell.async_add(alert) for doorbell in chosen))
+        # An automation that stops meanwhile must not leave the alert half shown.
+        adding = [
+            self.hass.async_create_task(doorbell.async_add(alert), f"{DOMAIN} add")
+            for doorbell in chosen
+        ]
+
+        @callback
+        def _added(task: asyncio.Task[None]) -> None:
+            self._drop_pictures()
+            # Nobody is left to hear of it if the automation stopped.
+            if sending.cancelled() and not task.cancelled() and task.exception():
+                _LOGGER.error("Could not show a notification: %r", task.exception())
+
+        for one in adding:
+            one.add_done_callback(_added)
+        sending = asyncio.shield(asyncio.gather(*adding))
+        await sending
+
+    def _take_picture(self, camera: str) -> str:
+        """Start taking a picture, and return the key to find it with.
+
+        The alert takes its place in the queue meanwhile, so a slow camera changes
+        neither the order nor what stops it.
+        """
+        key = random_uuid_hex()
+        self._pictures[key] = self.entry.async_create_background_task(
+            self.hass, self._async_take_picture(camera), f"{DOMAIN} picture"
+        )
+        return key
+
+    @callback
+    def _drop_pictures(self) -> None:
+        """Forget the pictures of alerts that will not show, or not again."""
+        kept = {alert.picture for doorbell in self.doorbells for alert in doorbell.held}
+        for key in self._pictures.keys() - kept:
+            self._pictures.pop(key).cancel()
+
+    async def _async_take_picture(self, camera: str) -> bytes | None:
+        try:
+            async with asyncio.timeout(CAMERA_TIMEOUT_SECONDS):
+                data = await async_camera_picture(self.hass, camera)
+            return await async_smaller(self.hass, data)
+        except Exception as err:  # Cameras fail in many ways, and the words matter more.
+            _LOGGER.warning("No picture from %s: %r", camera, err)
+            return None
 
     @callback
     def _show_notification(self, alert: Alert, context: Context | None) -> None:
@@ -473,16 +594,25 @@ class AlertScreen:
         await self._categories_store.async_save(self.categories.data())
         return True
 
-    async def async_send_test(self, tvs: Iterable[str] = ()) -> None:
+    async def async_send_test(
+        self, tvs: Iterable[str] = (), *, details: bool = False
+    ) -> None:
         """Send a test alert. No copy is kept, as there is nothing to catch up on."""
+        test = Alert(self.words["test"], self.words["test_title"])
         await self.async_send(
-            Alert(self.words["test"], self.words["test_title"]),
+            self._sample_details() if details else test,
             keep_copy=False,
             tvs=tvs,
         )
 
     async def async_preview(self, sample: str) -> bytes:
         """Draw sample alerts with the settings in use, without showing them."""
+        if sample == "opened":
+            alert = replace(self._sample_details(), time=self._time_now())
+            image, _, page = await self.hass.async_add_executor_job(
+                draw, [alert], self._look(), DETAILS_OPENED
+            )
+            return page or image
         # Nothing about doors, as tvOS adds "Someone is at the door" underneath.
         if sample == "list":
             alerts = [
@@ -498,10 +628,18 @@ class AlertScreen:
             ]
         now = self._time_now()
         alerts = [replace(alert, time=now) for alert in alerts]
-        image, _ = await self.hass.async_add_executor_job(
-            draw_alerts, alerts, self._look()
+        image, *_ = await self.hass.async_add_executor_job(
+            draw, alerts, self._look(), self._details()
         )
         return image
+
+    def _sample_details(self) -> Alert:
+        return Alert(
+            self.words["batteries"],
+            self.words["batteries_title"],
+            "mdi:battery-alert",
+            details=self.words["batteries_list"],
+        )
 
     @property
     def words(self) -> dict[str, str]:
@@ -527,6 +665,9 @@ class AlertScreen:
         # Home Assistant's own notifications go to the main one, so it is last.
         for doorbell in reversed(self.doorbells):
             await doorbell.async_save()
+
+    def _details(self) -> str:
+        return self.entry.options.get(CONF_DETAILS, DETAILS_OPENED)
 
     def _look(self) -> Look:
         options = self.entry.options
