@@ -75,14 +75,9 @@
     "no_answer": "Geen antwoord van Home Assistant. Controleer de verbinding en probeer het opnieuw.",
     "load_failed": "De instellingen konden niet worden geladen. Laad de pagina opnieuw.",
     "back": "Terug",
-    "ha2atv": "Je Home Assistant-dashboards op Apple TV",
     "appearance": "Weergave",
     "notifications": "Meldingen",
-    "no_show": "Niets te zien op Apple TV?",
-    "more": "Meer voor Apple TV",
-    "theatrium": "Smarthome-dashboard voor de woonkamer",
-    "visualizer": "Beelden die meebewegen met je muziek",
-    "more_note": "HA2ATV Notifications werkt ook zonder deze apps"
+    "no_show": "Niets te zien op Apple TV?"
   },
   "entity": {
     "event": {

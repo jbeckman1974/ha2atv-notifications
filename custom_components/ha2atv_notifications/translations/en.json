@@ -75,14 +75,9 @@
     "no_answer": "No answer from Home Assistant. Check the connection and try again.",
     "load_failed": "Settings could not load. Reload the page.",
     "back": "Back",
-    "ha2atv": "Your Home Assistant dashboards on Apple TV",
     "appearance": "Appearance",
     "notifications": "Notifications",
-    "no_show": "Nothing on Apple TV?",
-    "more": "More for Apple TV",
-    "theatrium": "Smart home dashboard for the living room",
-    "visualizer": "Visuals that move with your music",
-    "more_note": "HA2ATV Notifications works without these apps"
+    "no_show": "Nothing on Apple TV?"
   },
   "entity": {
     "event": {

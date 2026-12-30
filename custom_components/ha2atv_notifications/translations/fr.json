@@ -75,14 +75,9 @@
     "no_answer": "Home Assistant ne répond pas. Vérifiez la connexion, puis réessayez.",
     "load_failed": "Impossible de charger les paramètres. Rechargez la page.",
     "back": "Retour",
-    "ha2atv": "Vos tableaux de bord Home Assistant sur l’Apple TV",
     "appearance": "Apparence",
     "notifications": "Notifications",
-    "no_show": "Rien sur l’Apple TV ?",
-    "more": "Plus d’apps pour Apple TV",
-    "theatrium": "Tableau de bord domotique pour le salon",
-    "visualizer": "Des visuels qui suivent votre musique",
-    "more_note": "HA2ATV Notifications fonctionne sans ces apps"
+    "no_show": "Rien sur l’Apple TV ?"
   },
   "entity": {
     "event": {

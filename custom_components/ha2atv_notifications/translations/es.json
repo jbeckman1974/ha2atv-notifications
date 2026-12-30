@@ -75,14 +75,9 @@
     "no_answer": "Home Assistant no responde. Comprueba la conexión e inténtalo de nuevo.",
     "load_failed": "No se ha podido cargar la configuración. Vuelve a cargar la página.",
     "back": "Atrás",
-    "ha2atv": "Tus paneles de Home Assistant en el Apple TV",
     "appearance": "Apariencia",
     "notifications": "Notificaciones",
-    "no_show": "¿No aparece nada en el Apple TV?",
-    "more": "Más para Apple TV",
-    "theatrium": "Panel de casa inteligente para el salón",
-    "visualizer": "Efectos visuales que siguen tu música",
-    "more_note": "HA2ATV Notifications funciona sin estas apps"
+    "no_show": "¿No aparece nada en el Apple TV?"
   },
   "entity": {
     "event": {

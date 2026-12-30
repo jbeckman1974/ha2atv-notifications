@@ -16,11 +16,6 @@ const ROWS = {
     ["keep_copy", "keep_copy_note"],
   ],
 };
-const APPS = [
-  ["HA2ATV", "ha2atv", "https://ha2atv.info"],
-  ["Theatrium", "theatrium", "https://theatrium.info"],
-  ["Theatrium Music Visualizer", "visualizer", "https://theatrium.info/musicvisualizer/"],
-];
 const HELP = "https://ha2atv.info/notifications/#help";
 
 const STYLE = `
@@ -242,28 +237,6 @@ const STYLE = `
     outline: 2px solid var(--primary-text-color);
     outline-offset: 2px;
   }
-  .more .top { padding: 16px 16px 0; }
-  .maker { font-size: 14px; color: var(--secondary-text-color); }
-  .more a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 4px 16px;
-    padding: 12px 16px;
-    color: inherit;
-    text-decoration: none;
-  }
-  .more a + a { border-top: 1px solid var(--divider-color); }
-  .more a:hover { background: var(--secondary-background-color); }
-  .more a:focus-visible { outline-offset: -2px; }
-  .more img { display: block; width: 72px; height: auto; }
-  .more a.lead { grid-template-columns: minmax(0, 1fr) auto; }
-  .more .lead img { grid-column: 1 / -1; width: 100%; margin-bottom: 8px; }
-  .more b { display: block; font-weight: 500; }
-  .more small { display: block; font-size: 14px; color: var(--secondary-text-color); }
-  .more a > svg { color: var(--secondary-text-color); }
-  [dir="rtl"] .more a > svg { transform: scaleX(-1); }
-  .more .note { margin: 0; padding: 12px 16px 16px; border-top: 1px solid var(--divider-color); }
   @media (max-width: 960px) {
     main { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 600px; padding-top: 16px; }
     /* Only the picture stays in view while the settings scroll under it. */
@@ -274,7 +247,6 @@ const STYLE = `
       z-index: 1;
       box-shadow: 0 0 0 8px var(--primary-background-color);
     }
-    .more { order: 1; }
     .popup { border-radius: 14px; }
     .door { padding: 5px 12px; font-size: 12px; }
     .preview .top { margin-bottom: -8px; }
@@ -293,7 +265,6 @@ const icon = (path, size = 24) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const BACK = icon("M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z");
 const CHECK = icon("M21 7 9 19l-5.5-5.5 1.41-1.41L9 16.17 19.59 5.59z", 20);
-const NEXT = icon("M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z");
 /* An evening view for the television, drawn here so the page loads nothing from outside. */
 const SCENE = `<svg class="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1b2c46"/><stop offset=".55" stop-color="#5a6484"/><stop offset=".8" stop-color="#d99a78"/></linearGradient></defs>
@@ -435,7 +406,7 @@ class AlertsSettings extends HTMLElement {
       element(
         "main",
         {},
-        element("div", { className: "column" }, preview, this.#apps()),
+        element("div", { className: "column" }, preview),
         element("div", { className: "column" }, ...groups, this.#categories()),
       ),
     );
@@ -471,39 +442,6 @@ class AlertsSettings extends HTMLElement {
     if (note) words.append(element("small", { textContent: note }));
     list.append(element("label", {}, input, element("span"), words));
     return input;
-  }
-
-  #apps() {
-    const card = element(
-      "section",
-      { className: "card more" },
-      element(
-        "div",
-        { className: "top" },
-        element("h2", { textContent: this.#text("more") }),
-        element("span", { className: "maker", textContent: "Nomi Digital" }),
-      ),
-    );
-    for (const [name, key, href] of APPS) {
-      const lead = key === "ha2atv";
-      const look = lead ? (this.#hass.themes?.darkMode ? "-dark" : "-light") : "";
-      const picture = element("img", { alt: "", src: new URL(`${key}${look}.webp`, import.meta.url).href });
-      const link = element(
-        "a",
-        { className: lead ? "lead" : "", href, target: "_blank", rel: "noopener" },
-        picture,
-        element(
-          "div",
-          {},
-          element("b", { textContent: name }),
-          element("small", { textContent: this.#text(key) }),
-        ),
-      );
-      link.insertAdjacentHTML("beforeend", NEXT);
-      card.append(link);
-    }
-    card.append(element("p", { className: "note", textContent: this.#text("more_note") }));
-    return card;
   }
 
   #row(setting, note) {
